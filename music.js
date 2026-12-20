@@ -112,47 +112,83 @@ const house=(()=>{
  return {toggle,adjust,stop}
 })();
 
-// Shared playlist. Remote requests start only when the listener opts in.
+// On demand only. One shared selection, streamed directly from Wikimedia Commons.
 const lounge=(()=>{
- const tracks=['Backbay Lounge','Cool Vibes','George Street Shuffle','Jazz Brunch','Bossa Antigua','Modern Jazz Samba','Airport Lounge','Lobby Time','Ultralounge'];
- const url=n=>'https://incompetech.com/music/royalty-free/mp3-royaltyfree/'+encodeURIComponent(n)+'.mp3';
+ const tracks=[
+  ["Backbay Lounge", "e/e2/Backbay_Lounge_%28ISRC_USUAN1700068%29.mp3"],
+  ["Cool Vibes", "6/68/Cool_Vibes_%28ISRC_USUAN1100863%29.mp3"],
+  ["George Street Shuffle", "d/df/George_Street_Shuffle_%28ISRC_USUAN1300035%29.mp3"],
+  ["Jazz Brunch", "9/9b/Jazz_Brunch_%28ISRC_USUAN1700074%29.mp3"],
+  ["Bossa Antigua", "6/60/Bossa_Antigua_%28ISRC_USUAN1700069%29.mp3"],
+  ["Apero Hour", "9/94/Apero_Hour_%28ISRC_USUAN1700070%29.mp3"],
+  ["Airport Lounge", "0/05/Airport_Lounge_%28ISRC_USUAN1100806%29.mp3"],
+  ["Lobby Time", "e/e9/Lobby_Time_%28ISRC_USUAN1600054%29.mp3"],
+  ["Ultralounge", "8/8d/Ultralounge_%28ISRC_USUAN1500017%29.mp3"],
+  ["Covert Affair", "3/32/Covert_Affair_%28ISRC_USUAN1100795%29.mp3"],
+  ["Samba Isobel", "1/13/Samba_Isobel_%28ISRC_USUAN1700071%29.mp3"],
+  ["Deuces", "7/77/Deuces_%28ISRC_USUAN1700075%29.mp3"],
+  ["Hep Cats", "7/7b/Hep_Cats_%28ISRC_USUAN1500022%29.mp3"],
+  ["Long Stroll", "9/9f/Long_Stroll_%28ISRC_USUAN1100174%29.mp3"],
+  ["Smooth Lovin", "9/99/Smooth_Lovin_%28ISRC_USUAN1700077%29.mp3"],
+  ["Deadly Roulette", "e/ef/Deadly_Roulette_%28ISRC_USUAN1600033%29.mp3"],
+  ["Dances and Dames", "0/07/Dances_and_Dames_%28ISRC_USUAN1100595%29.mp3"]
+ ];
+ const url=()=> 'https://upload.wikimedia.org/wikipedia/commons/'+tracks[index][1];
  const player=new Audio();player.preload='none';
- let index=0,on=false,local=false,loading=false,failures=0,timeout,token=0;
+ let index=0,on=false,local=false,loading=false,failures=0,timeout,bridge,token=0;
  const volume=()=>db.musicLevel??34;
  function adjust(v){house.adjust(v);player.volume=volume()/100}
- function display(){return local?'After Class':tracks[index]}
+ function display(){return local?'After Class':loading?'Lädt …':tracks[index][0]}
  function update(){
   const b=$('musicButton');if(!b)return;
   b.setAttribute('aria-pressed',String(on));b.title=on?'Musik ausschalten':'Musik einschalten';
-  b.setAttribute('aria-label',b.title);$('nowPlaying').textContent=loading?'Lädt …':display()
+  b.setAttribute('aria-label',b.title);$('nowPlaying').textContent=display()
  }
- function stop(){on=false;token++;clearTimeout(timeout);house.stop();player.pause();loading=false;update()}
- function fallback(){
-  token++;clearTimeout(timeout);local=true;loading=false;player.pause();update();
-  toast('Mix nicht erreichbar. Ersatzmusik läuft.');house.toggle()
+ function stop(){
+  on=false;token++;clearTimeout(timeout);clearTimeout(bridge);bridge=null;
+  house.stop();player.pause();loading=local=false;update()
+ }
+ function startHouse(){
+  if(!on||local)return;
+  local=true;house.toggle();update()
+ }
+ function waitForTrack(){
+  if(!local&&!bridge)bridge=setTimeout(()=>{bridge=null;startHouse()},900)
  }
  function play(){
-  const id=++token;clearTimeout(timeout);house.stop();on=true;local=false;loading=true;update();
+  const id=++token;clearTimeout(timeout);on=true;loading=true;update();
   function fail(){
    if(id!==token||!on)return;
-   if(++failures>=tracks.length)return fallback();
+   if(++failures>=tracks.length){
+    token++;player.pause();clearTimeout(timeout);clearTimeout(bridge);bridge=null;
+    loading=false;startHouse();toast('Mix nicht erreichbar. Ersatzmusik läuft.');return
+   }
    index=(index+1)%tracks.length;play()
   }
   player.onerror=fail;
-  player.onplaying=()=>{if(id===token){clearTimeout(timeout);failures=0;loading=false;update()}};
+  player.onplaying=()=>{
+   if(id!==token)return;
+   clearTimeout(timeout);clearTimeout(bridge);bridge=null;
+   if(local)house.stop();
+   failures=0;local=loading=false;update()
+  };
   player.onended=()=>{if(id===token)next()};
-  player.onwaiting=()=>{if(id===token){clearTimeout(timeout);timeout=setTimeout(fail,6500)}};
-  if(player.src!==url(tracks[index])||player.error)player.src=url(tracks[index]);
+  player.onwaiting=()=>{
+   if(id===token&&!loading){
+    loading=true;update();waitForTrack();clearTimeout(timeout);timeout=setTimeout(fail,15000)
+   }
+  };
+  if(player.src!==url()||player.error)player.src=url();
   player.volume=volume()/100;
-  timeout=setTimeout(()=>{if(id===token)fallback()},8500);
+  waitForTrack();timeout=setTimeout(fail,15000);
   player.play().catch(e=>{if(id!==token)return;if(e.name==='NotAllowedError'){stop();toast('Musik bitte nochmals starten.')}else fail()})
  }
  function toggle(){if(on){stop();return}failures=0;play()}
  function next(){index=(index+1)%tracks.length;play()}
  window.addEventListener('pagehide',stop);
- const credits=()=>`<br>Musik · Kevin MacLeod (<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Unveränderte MP3s, erst beim Einschalten geladen.<br>${tracks.map(n=>'<a href="'+url(n)+'" target="_blank" rel="noopener">'+n+'</a>').join(' · ')}<br>Ersatzmusik «After Class» für Law Vegas. `;
+ const credits=()=>`<br>Musik · Kevin MacLeod (<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>), <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. Die unveränderten MP3s werden erst beim Einschalten von Wikimedia Commons geladen.<br>${tracks.map(([name,path])=>'<a href="https://commons.wikimedia.org/wiki/File:'+path.split('/').pop()+'" target="_blank" rel="noopener">'+name+'</a>').join(' · ')}<br>Ersatzmusik «After Class» für Law Vegas. `;
  const controls=()=>`<div class="player"><button id="musicButton" class="round" title="Musik ${on?'aus':'ein'}schalten" aria-label="Musik ${on?'aus':'ein'}schalten" aria-pressed="${on}" onclick="this.focus();lounge.toggle()">${icon('music')}</button>
- <div class="volumeBox"><b id="nowPlaying">${loading?'Lädt …':display()}</b><label>Musiklautstärke<input type="range" min="0" max="100" value="${volume()}" oninput="lounge.adjust(this.value)"></label>
+ <div class="volumeBox"><b id="nowPlaying">${display()}</b><label>Musiklautstärke<input type="range" min="0" max="100" value="${volume()}" oninput="lounge.adjust(this.value)"></label>
  <button class="link" onclick="this.focus();lounge.next()">Nächster Titel ${icon('next',16)}</button></div></div>`;
  return {toggle,adjust,next,controls,credits}
 })();

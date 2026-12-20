@@ -8,7 +8,7 @@ Das Repository herunterladen, entpacken und index.html in einem modernen Browser
 
 Die Lobby öffnet sich im freien Demoprofil. Über das Profil oben rechts lässt sich der Klassenzugang testen. Unter «Lehrperson» lassen sich die lokalen Beispielklassen, Codes und Freigaben verwalten. Im Creator können Sie das Fragenpaket als JSON sichern, bearbeiten und wieder importieren.
 
-Die Notentaste startet eine gemeinsame Liste aus neun MP3-Titeln von Kevin MacLeod (incompetech.com, CC BY 4.0), die erst auf Wunsch extern geladen werden. Die Titel und Links stehen unter «Demo & Quellen». Bei Ladeproblemen springt «After Class» als Ersatz ein. Die Lautstärke ist einstellbar, der Lautsprecher daneben schaltet die Spieleffekte separat. Nach dem Laden bleibt die Musik aus, bis Sie sie aktivieren.
+Die Notentaste startet eine gemeinsame Liste aus 17 MP3-Titeln von Kevin MacLeod (incompetech.com, CC BY 3.0). Die Liste dauert rund 69 Minuten, wiederholt sich automatisch und lädt die Musik erst auf Wunsch von Wikimedia Commons. Die Titel und Links stehen unter «Demo & Quellen». Bei Ladeproblemen springt «After Class» als Ersatz ein. Die Lautstärke ist einstellbar, der Lautsprecher daneben schaltet die Spieleffekte separat. Nach dem Laden bleibt die Musik aus, bis Sie sie aktivieren.
 
 ## Einsatz im Unterricht
 
