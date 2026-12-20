@@ -562,3 +562,67 @@ dialog:has(.rankGuide){width:min(94vw,620px)}
 .comboList.set12 .comboPick::before{position:absolute;inset:0 auto 0 0;display:grid;place-items:center;width:42px;color:#ffe8ae;font-weight:bold;font-size:14px;content:"K1"}
 .comboList.set12 .comboPick:nth-child(2)::before{content:"K2"}
 .comboList.set12 .comboPick:nth-child(3)::before{content:"K3"}
+
+/* Roulette and always available class ranking */
+.j5{--color:#bb5911}
+#top{position:sticky;top:0;z-index:12}
+html{scroll-padding-top:84px}
+.cup{color:#ffdb83}
+.cup svg{filter:drop-shadow(0 0 6px #ffb34145)}
+.cup:hover,.wallet:hover{color:#fff3c0}
+.dialogTools{display:flex;align-items:center;gap:9px}
+#chipBoard{width:min(94vw,500px);padding:0;overflow:hidden;background:linear-gradient(145deg,#1b1931,#101020);border:1px solid #dbb37066;box-shadow:0 22px 80px #03020fc9}
+#chipBoard[open]{display:flex;flex-direction:column}
+.rankCover{display:flex;gap:17px;align-items:center;position:relative;isolation:isolate;padding:24px;flex:none;background:radial-gradient(ellipse at 6% 80%,#a94b304a,transparent 58%),linear-gradient(128deg,#2b1844,#171126 80%);border-bottom:1px solid #ffd48040;overflow:hidden}
+.rankCover:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(45deg,#ffecb317 0 1px,transparent 1px 20px),repeating-linear-gradient(-45deg,#ffecb317 0 1px,transparent 1px 20px);mask-image:linear-gradient(90deg,#000,transparent 50%,#0005)}
+.rankCover .round{margin-left:auto;align-self:flex-start}
+.cupArt{flex:none;display:grid;place-items:center;width:66px;aspect-ratio:1;border-radius:50%;color:#ffdf8d;background:linear-gradient(147deg,#6c3919,#281628 66%);border:2px solid #f6cb7e;box-shadow:0 0 0 4px #452339,0 0 0 5px #ffe1a55c,0 0 23px #ffa32030,inset 0 0 13px #ffa11b3b}
+.cupArt svg{filter:drop-shadow(0 2px 3px #ffbd4f55)}
+.rankClass{color:#ffdb87;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;overflow-wrap:anywhere}
+.rankCover h2{font-size:29px;margin:2px 0}
+.rankInfo{font-size:14px;color:#e5d8f5}
+.rankColumns,.chipScore{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:14px;align-items:center}
+.rankColumns{font-size:12px;color:#b9b6d0;padding:16px 29px 6px;font-weight:700}
+.rankColumns span:first-child{text-align:center}
+.chipScores{padding:0 16px;margin:0;overflow:auto;overscroll-behavior:contain;list-style:none;min-height:0;font-variant-numeric:tabular-nums}
+.chipScore{padding:11px 12px;border:1px solid transparent;border-bottom-color:#ffffff12}
+.chipScore.self{background:linear-gradient(100deg,#ff34881e,#70296d42);border:1px solid #fa60aa73;border-radius:13px}
+.place{border-radius:50%;width:30px;height:30px;display:grid;place-items:center;justify-self:center;font-weight:700;color:#b1aecf}
+.place:not(.medal4){color:#401f1c;box-shadow:0 2px 5px #09091655,inset 0 0 0 2px #ffffff55,inset 0 -3px 0 #37110040}
+.medal1{background:linear-gradient(145deg,#fff5be,#ffb72b 65%,#ffda70)}
+.medal2{background:linear-gradient(145deg,#fffeff,#adb4cd 70%,#d9e5ef)}
+.medal3{background:linear-gradient(145deg,#ffdeb5,#c97e53 70%,#ffd5a1)}
+.scoreName{font-weight:700;overflow-wrap:anywhere}
+.scoreName small{display:inline-block;margin-left:4px;border:1px solid #ff9ccd55;background:#fc4e9d1c;color:#ffc2df;font-size:11px;border-radius:20px;padding:1px 7px}
+.chipScore strong{color:#ffe3a1;display:flex;align-items:center;gap:9px;font-size:17px}
+.chipScore .coin{height:18px;width:18px;font-size:11px}
+.rankNote{display:block;text-align:center;padding:14px 12px 17px;color:#a8a4c3;font-size:12px;flex:none}
+@media(min-width:881px){
+ .gameSplit .felt{top:84px}
+ .gameSplit .g3{position:relative;top:0}
+}
+@media(max-width:1290px) and (min-width:881px){
+ .bar{gap:12px}.bar nav{gap:15px;margin-left:1%}.bar .userArea{gap:7px}.bar .profile>span:nth-child(2){display:none}
+}
+@media(min-width:881px) and (max-width:1050px){
+ .bar nav{gap:12px;margin:0}.bar nav button{font-size:13px;gap:4px}.bar nav button svg{width:17px}
+ .bar .wallet{gap:5px;padding:6px 9px}.bar .userArea{gap:5px}
+ .bar .brand{font-size:23px}.bar .brand svg{width:25px}
+}
+@media(max-width:880px){
+ #top{top:-52px}.bar nav{height:50px}
+ html{scroll-padding-top:60px}
+}
+@media(max-width:620px){
+ #top{top:-46px}.bar nav button{flex-direction:column;gap:2px;font-size:12px;justify-content:center}
+ .bar nav button svg{height:18px;width:18px}
+ .rankCover{padding:18px 14px;gap:13px}.rankCover h2{font-size:23px}.rankClass{font-size:10px}
+ .cupArt{width:46px}.cupArt svg{width:27px}.chipScores{padding:0 8px}
+ .chipScore{font-size:14px;padding:10px 8px}.chipScore strong{font-size:15px;gap:6px}
+ .rankColumns,.chipScore{grid-template-columns:31px minmax(0,1fr) auto;gap:8px}
+ .rankColumns{padding:12px 17px 6px}.rankNote{font-size:11px}
+ .rankCover .round{width:31px;height:31px}
+}
+.spinHistory{display:grid;gap:7px}
+.spinHistory>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;font-size:14px;color:#c3bfd4;padding:10px 13px;border:1px solid var(--line);border-radius:10px}
+.spinHistory .counted{color:#ffdf90;background:#ffcf6412;border-color:#ffcf6466}

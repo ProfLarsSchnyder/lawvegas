@@ -271,12 +271,12 @@ function winsBet(key,n){
  return n!==0&&rouletteGroups[key].wins(n)
 }
 const betTotal=bets=>bets.reduce((sum,b)=>sum+b.amount,0);
-const validBets=s=>s.bets.length>0&&s.bets.length<=3&&s.stake===betTotal(s.bets)&&s.stake<=user().balance&&new Set(s.bets.map(b=>b.key)).size===s.bets.length&&s.bets.every(b=>rouletteBet(b.key)&&[0,10,25,50,100].includes(b.amount)&&(!b.amount===!s.stake));
+const validBets=s=>s.bets.length>0&&s.bets.length<=rouletteLimit&&s.stake===betTotal(s.bets)&&s.stake<=user().balance&&new Set(s.bets.map(b=>b.key)).size===s.bets.length&&s.bets.every(b=>rouletteBet(b.key)&&rouletteChips.includes(b.amount)&&(!b.amount===!s.stake));
 function rouletteNet(s,n,practice=false){
  return s.bets.reduce((sum,b)=>sum+(practice?1:b.amount)*(winsBet(b.key,n)?rouletteBet(b.key).pay:-1),0)
 }
 function denomination(amount){
- const s=game;if(![0,10,25,50,100].includes(amount))return;
+ const s=game;if(!rouletteChips.includes(amount))return;
  if(!amount!==!s.denom){s.bets=[];s.stake=0;s.bet=null}
  s.denom=amount;tone(480);drawGame()
 }
@@ -294,14 +294,14 @@ function putChip(key,remove=false){
  let bets=s.bets.filter(b=>b.key!==key);
  const prev=s.bets.find(b=>b.key===key);
  if(!remove&&prev?.amount!==s.denom)bets.push({key,amount:s.denom});
- if(bets.length>3)return toast('Maximal drei Tipps. Entfernen Sie zuerst einen Chip.');
+ if(bets.length>rouletteLimit)return toast('Maximal fünf Tipps. Entfernen Sie zuerst einen Chip.');
  if(betTotal(bets)>user().balance)return toast('Zu wenig Chips für diesen Tipp.');
  s.bets=bets;s.bet=bets[0]?.key??null;s.stake=betTotal(bets);s.anchor=null;
  tone(remove||bets.length<1?390:670);drawGame()
 }
 function chipAt(s,key){
  const b=s.bets.find(x=>x.key===key);
- return b?'<span aria-hidden="true" class="betDisc j'+[0,10,25,50,100].indexOf(b.amount)+'">'+(b.amount||'Ü')+'</span>':''
+ return b?'<span aria-hidden="true" class="betDisc '+jetClass(b.amount)+'">'+(b.amount||'Ü')+'</span>':''
 }
 function rouletteBoard(s){
  const entry=s.phase==='bet',disabled=entry?'':'disabled';
@@ -349,7 +349,7 @@ function chooseCombination(count=4){
   const content=nums.map(n=>'<span class="'+(n===0?'zero':red(n)?'redNum':'darkNum')+'">'+n+'</span>').join('');
   return `<button class="comboPick" aria-label="${name}" aria-pressed="${!!selected}" onclick="applyCombination('${key}')"><span class="comboNums">${content}</span>${selected?'<strong>✓ '+(selected.amount||'Üben')+'</strong>':''}</button>`
  }).join('');
- pop('Kombinationen',`<p>${s.denom?s.denom+' Chips':'Übungsmodus'} · ${s.bets.length} von 3 Tipps gesetzt</p>
+ pop('Kombinationen',`<p>${s.denom?s.denom+' Chips':'Übungsmodus'} · ${s.bets.length} von ${rouletteLimit} Tipps gesetzt</p>
  <div class="comboTabs">${tabs.map(([k,t])=>'<button aria-pressed="'+(count===k)+'" onclick="chooseCombination('+k+')">'+t+'</button>').join('')}</div>
  <div class="comboList set${count}">${rows}</div>`);
  modal.scrollTop=0
@@ -368,8 +368,8 @@ function roulettePreview(s){
  return `<div class="tipStats">${lines}<div class="totalStake"><b>Gesamt</b><strong>${s.stake} Chips</strong></div></div>`
 }
 function rouletteForm(s){
- return `<h2>Ihre Tipps · ${s.bets.length} / 3</h2>${roulettePreview(s)}
- <small>Maximal 100 Chips pro Tipp. Erneutes Antippen mit demselben Chip entfernt den Tipp. Ein anderer Chip ersetzt ihn.</small>
- <div class="perk"><b>Bei richtiger Lösung</b><p>Trifft die Kugel keinen Ihrer Tipps, dürfen Sie kostenlos nochmals drehen.</p></div>
+ return `<h2>Ihre Tipps · ${s.bets.length} / ${rouletteLimit}</h2>${roulettePreview(s)}
+ <small>5 bis 100 Chips pro Tipp. Erneutes Antippen mit demselben Chip entfernt den Tipp. Ein anderer Chip ersetzt ihn.</small>
+ <div class="perk"><b>Bei richtiger Lösung</b><p>Sie dürfen zweimal drehen. Der bessere Dreh zählt, alle Tipps bleiben liegen.</p></div>
  ${action((s.stake?s.stake+' Chips setzen':'Ohne Chips üben'),'commitBet()','cta',!validBets(s))}`
 }

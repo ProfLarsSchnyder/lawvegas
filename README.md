@@ -10,6 +10,8 @@ Die Lobby öffnet sich im freien Demoprofil. Über das Profil oben rechts lässt
 
 Die Notentaste startet eine gemeinsame Liste aus 17 MP3-Titeln von Kevin MacLeod (incompetech.com, CC BY 3.0). Die Liste dauert rund 69 Minuten, wiederholt sich automatisch und lädt die Musik erst auf Wunsch von Wikimedia Commons. Die Titel und Links stehen unter «Demo & Quellen». Bei Ladeproblemen springt «After Class» als Ersatz ein. Die Lautstärke ist einstellbar, der Lautsprecher daneben schaltet die Spieleffekte separat. Nach dem Laden bleibt die Musik aus, bis Sie sie aktivieren.
 
+Über den Pokal oder das Chipguthaben lässt sich die Rangliste der aktuellen Klasse öffnen, auch während einer Partie. Bei Gleichstand teilen sich die Profile den Rang. Die Rangliste zeigt die im Browser verfügbaren Chipstände. Im Lehrpersonenbereich gilt die ausgewählte Klasse. Die optionale Rangliste nach richtigen Antworten im Fortschritt ist davon unabhängig.
+
 ## Einsatz im Unterricht
 
 Je zwei Stationen pro Doppellektion. Als Richtwert sind mehrere kurze Runden während etwa 15 Minuten pro Station vorgesehen. Die vier Einheiten behandeln Regeln und Rechtsordnung, Rechtsgebiete und Grundsätze, Personen im Recht sowie Handlungsfähigkeit. Jede Station lässt sich erneut spielen. Virtuelle Chips dienen ausschliesslich der Simulation. Es gibt keine Käufe, Auszahlungen oder Preise. Der Lernstand basiert auf den Antworten und wird separat gezählt.
@@ -18,7 +20,7 @@ Vor jeder Partie erklärt der Tisch Spielziel, Ablauf und den Vorteil der richti
 
 ## Spielvarianten
 
-Beim Poker spielt die Bank mit einer eigenen verdeckten Hand aus demselben Blatt. Die Rangfolge zeigt Beispiele und die aktuelle Kombination. Beim Roulette sind ein bis drei Tipps mit je maximal 100 Chips möglich. Setzen Sie auf eine Kante für einen Split oder auf die Kreuzung für ein Carré. Über «Kombinationen» sind auch die ersten vier Zahlen, Dreier und Sechser sowie die drei Kolonnen wählbar. Bei richtiger Lösung ist ein zweiter Dreh möglich, wenn alle Tipps danebenliegen. Beim Bingo gilt der Einsatz für eine Karte mit neun Feldern und fünf Hinweisen. Eine vollständige Linie zahlt den doppelten, zwei Linien den dreifachen Einsatz aus. Ohne Linie gibt es keine Auszahlung. Bei den Losen haben alle drei Motive dieselben Chancen. Rubbeln Sie beliebig lange. Erst das X auf dem Los zeigt das Ergebnis an.
+Beim Poker spielt die Bank mit einer eigenen verdeckten Hand aus demselben Blatt. Die Rangfolge zeigt Beispiele und die aktuelle Kombination. Beim Roulette sind bis zu fünf unterschiedliche Tipps mit je 5, 10, 25, 50 oder 100 Chips möglich. Setzen Sie auf eine Kante für einen Split oder auf die Kreuzung für ein Carré. Über «Kombinationen» sind auch die ersten vier Zahlen, Dreier und Sechser sowie die drei Kolonnen wählbar. Bei einer richtigen Lösung steht unabhängig vom ersten Ergebnis ein zweiter kostenloser Dreh zur Verfügung. Es zählt der bessere Dreh mit den gleichen Tipps. Beim Bingo gilt der Einsatz für eine Karte mit neun Feldern und fünf Hinweisen. Eine vollständige Linie zahlt den doppelten, zwei Linien den dreifachen Einsatz aus. Ohne Linie gibt es keine Auszahlung. Bei den Losen haben alle drei Motive dieselben Chancen. Rubbeln Sie beliebig lange. Erst das X auf dem Los zeigt das Ergebnis an.
 
 Die Ergebnisanzeige trennt die Nettoänderung vom zurückgezahlten Einsatz. Bei reduzierter Bewegung entfallen die fliegenden Chips. Für die Slots gilt weiterhin, dass jede freie Walze unabhängig eines von sechs gleich wahrscheinlichen Symbolen zeigt.
 

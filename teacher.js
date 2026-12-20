@@ -11,7 +11,7 @@ function teacher(page=adminPage,c=selectedClass){
  ${action('+ Klasse erstellen','addClass()','btn')}</div>
  ${page==='classes'?`<div class="split"><div class="panel stack"><div class="between"><h2>Freischaltungen</h2>${action(cl.open.every(Boolean)?'Alle sperren':'Alle öffnen','toggleAll()','btn mini')}</div>
  ${titles.map((t,j)=>`<div class="between entry"><div><strong>${t}</strong><br><small>DL ${1+Math.floor(j/2)} · ${esc(topic(j))}</small></div><button aria-pressed="${cl.open[j]}" class="btn mini ${cl.open[j]?'on':''}" onclick="toggleGame(${j})">${cl.open[j]?icon('check',16)+'Offen':icon('lock',16)+'Gesperrt'}</button></div>`).join('')}
- <label class="row entry"><input type="checkbox" style="width:18px;height:18px" ${cl.rank?'checked':''} onchange="db.classes[selectedClass].rank=this.checked;save()">Rangliste im Fortschritt anzeigen</label></div>
+ <label class="row entry"><input type="checkbox" style="width:18px;height:18px" ${cl.rank?'checked':''} onchange="db.classes[selectedClass].rank=this.checked;save()">Rangliste nach richtigen Antworten im Fortschritt anzeigen</label></div>
  <div class="panel stack"><div class="between"><h2>Testprofile</h2>${action('+ Profil','addProfile()','btn mini')}</div>
  <small>Öffnen Sie ein Profil zum Testen. Der vierstellige Code ist in dieser Demo sichtbar.</small>
  ${cl.people.map((p,j)=>`<div class="entry stack"><div class="between"><b>${esc(p.name)}</b><span class="gold">Code ${p.pin}</span></div><div class="row">${action('Öffnen','switchUser(selectedClass,'+j+')','btn mini')}${action('Bearbeiten','addProfile('+j+')','btn mini')}${action('Zurücksetzen','resetPlayer('+j+')','subtle mini')}</div></div>`).join('')}</div></div>`:
