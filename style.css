@@ -623,6 +623,117 @@ html{scroll-padding-top:84px}
  .rankColumns{padding:12px 17px 6px}.rankNote{font-size:11px}
  .rankCover .round{width:31px;height:31px}
 }
-.spinHistory{display:grid;gap:7px}
-.spinHistory>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;font-size:14px;color:#c3bfd4;padding:10px 13px;border:1px solid var(--line);border-radius:10px}
-.spinHistory .counted{color:#ffdf90;background:#ffcf6412;border-color:#ffcf6466}
+
+/* Roulette payout slip */
+.showPay .wagerLine{display:none}
+.showPay{container-type:inline-size}
+.showPay .wheelPay{font-variant-numeric:tabular-nums;background:linear-gradient(155deg,#1d2335,#10121f 65%);border-color:#ffe5a149;box-shadow:0 9px 27px #07071255;scroll-margin-block:12px}
+.payBanner{display:flex;align-items:center;gap:15px;position:relative;isolation:isolate;padding:17px;background:radial-gradient(ellipse at 8% 0,#fff2,transparent 45%),linear-gradient(110deg,var(--wash),#16182c);border-bottom:1px solid #e1b05f5c}
+.payBanner:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-conic-gradient(from 0deg at 8% 50%,#ffe8aa12 0deg 8deg,transparent 9deg 16deg);mask-image:linear-gradient(110deg,#111,transparent 66%)}
+.payoutBall{position:relative;display:grid;place-items:center;box-sizing:border-box;flex:none;width:55px;aspect-ratio:1;border:3px solid #ffd786;border-radius:50%;box-shadow:0 0 0 2px #78451c,0 0 0 3px #ffea94,0 5px 12px #0008,inset 0 0 8px #000c;background:radial-gradient(circle at 35% 20%,#ffffff31,transparent 50%),var(--ballColor);color:#fff;font:bold 26px/1 Georgia;text-shadow:0 1px 2px #0009}
+.payoutBall:before{content:"";position:absolute;inset:3px;border-radius:50%;border:1px solid #fff4}
+.redBall{--ballColor:#b6102a}.greenBall{--ballColor:#008452}.blackBall{--ballColor:#0a0a10}
+.payHeadline{min-width:0}
+.payHeadline span{font-weight:700;font-size:13px;color:#ffebbc}
+.payHeadline strong{display:block;font:bold italic clamp(30px,8cqw,41px)/1.06 Bar;letter-spacing:.01em;color:var(--tint);text-transform:uppercase;white-space:nowrap;text-shadow:0 1px 1px #06092280}
+.payOutcome{margin-left:auto;text-align:right}
+.payOutcome b{display:block;color:var(--tint);font-size:16px}
+.payOutcome small{display:block;color:#eeeef7;font-size:13px}
+.payRows{width:100%;border-spacing:0;border-collapse:collapse;text-align:right;font-size:15px}
+.payRows th,.payRows td{padding:10px 6px;line-height:1.25;border-bottom:1px solid #fff1;font-weight:400}
+.payRows th:first-child{text-align:left;padding-left:15px}
+.payRows :is(td,th):last-child{padding-right:15px}
+.payRows thead th{background:#080a174a;font-size:12px;font-weight:700;color:#c1c7df;padding-block:10px}
+.payRows :is(td,thead th){white-space:nowrap}
+.payRows tbody th{font-size:14px}
+.payTip{display:flex;align-items:center;gap:9px;font-weight:700}
+.payTip i{font:700 13px/1 DM;display:grid;place-items:center;background:#ff7a8f17;color:#ff9daf;width:20px;height:20px;border-radius:50%;flex:none}
+.payTip small{display:block;font-size:12px;color:#bfc5dd;margin-top:2px}
+.paidHit{background:#3bc8940f}
+.paidHit .payTip i{background:#24d99825;color:#73f3be}
+.payRows td:last-child{font-weight:700}
+.payRows .paidHit td:last-child,.payRows .positive{color:#61f5bc}
+.payRows .paidMiss td:last-child,.payRows .negative{color:#ff99ac}
+.paidHit .paidOut{color:#ffdc86;font-weight:700}
+.paidMiss .paidOut{color:#b0afc6}
+.payRows tfoot :is(th,td){font-weight:700;background:#ffffff09;border-top:1px solid #ead39756;border-bottom:0}
+.payRows tfoot td:nth-child(3){color:#ffdd97}
+.payNote{background:#ffffff09;color:#bfc5d8;font-size:12px;padding:0 15px 10px;line-height:1.4}
+.payCredit,.pendingPay{border-top:1px solid #ffffff1c;background:linear-gradient(95deg,#ca8f2512,#38375b44);padding:13px 15px}
+.payCredit{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.payCredit div:last-child{text-align:right}
+.payCredit small{display:block;margin-bottom:4px;font-size:12px;color:#d6d9eb}
+.payCredit b{font-size:17px;display:inline-flex;gap:7px;align-items:center;color:#ffdf88;white-space:nowrap}
+.payCredit .coin{width:19px;height:19px;font-size:12px}
+.payCredit b span:first-child:not(.coin):not(#paidBalance){font-size:14px;font-weight:400;color:#c4c3d7}
+.pendingPay{color:#ffdb90;font-size:13px;font-weight:700;text-align:center}
+.otherSpin{font-size:13px;border-top:1px solid #fff1;color:#c7c7df}
+.otherSpin summary{padding:12px 15px;cursor:pointer;font-size:13px}
+.otherSpin summary:hover{color:#ffdb90}
+.otherSpin[open] summary{background:#ffffff0b;color:#fff}
+.otherSpin .payRows{background:#090b18}
+.jetMiss{filter:saturate(.25);opacity:.42}
+.jetHit{box-shadow:0 0 0 2px #fff5b1,0 0 0 4px #ecac16,0 0 15px 4px #ffcf3273,0 3px 1px #1b1509;z-index:6}
+.pocket.landedNum{z-index:1}
+.pocket.landedNum .jetHit{top:15%;left:76%;scale:.8}
+.g3 .pocket.landedNum{box-shadow:inset 0 0 0 2px #fff5b7,0 0 13px #ffcf3b;color:#201200;background:linear-gradient(140deg,#fff8b8,#fdb337)}
+.rouletteGrid:has(.jetHit) .borderBet:has(.jetHit){z-index:7}
+.g3:has(.jetHit,.jetMiss) .pocket.inBet:not(.landedNum){box-shadow:none;color:white}
+.g3:has(.jetHit,.jetMiss) :is(.groupBets,.columns) button:has(.jetMiss){box-shadow:none;background:#174133!important}
+.payFlight{z-index:15}
+.movingStack{position:absolute;top:0;left:0;width:31px;height:31px;opacity:0;will-change:transform,opacity;filter:drop-shadow(0 4px 4px #180e0699)}
+.movingStack i{position:absolute;display:grid;place-items:center;inset:0;transform:translateY(calc(var(--z) * -4px)) scaleY(.79);border-radius:50%;isolation:isolate;background:repeating-conic-gradient(#fff3d6 0 15deg,var(--color) 15deg 45deg);box-shadow:0 1px 0 #eab05c,0 3px 0 var(--color),0 4px 0 #0b061a;font:bold 12px/1 DM;color:#fff;text-shadow:0 1px 2px #111;border:1px solid #ffe0a4}
+.movingStack i:before{content:"";position:absolute;inset:11%;border-radius:50%;border:1px solid #ffffff80;background:linear-gradient(155deg,#ffffff35,#0001),var(--color);z-index:-1}
+@container (max-width:410px){
+ .payBanner{padding:14px 12px;gap:11px}.payoutBall{width:44px;font-size:21px}
+ .payHeadline span,.payOutcome small{font-size:11px}.payOutcome b{font-size:14px}
+ .payRows th,.payRows td{padding:9px 4px}
+ .payRows th:first-child{padding-left:10px}
+ .payRows :is(td,th):last-child{padding-right:10px}
+ .payRows{font-size:14px}.payRows tbody th{font-size:13px}
+ .payRows thead th,.payTip small{font-size:11px}
+ .payTip{gap:6px}.payTip i{width:16px;height:16px;font-size:11px}
+ .payCredit{padding:11px 10px}.payCredit b{font-size:15px}
+ .payCredit b span:first-child:not(.coin):not(#paidBalance){font-size:12px}
+ .payNote{font-size:11px;padding:0 10px 10px}
+ .otherSpin summary{padding:10px;font-size:12px}
+}
+@container (max-width:320px){
+ .payBanner{display:grid;grid-template-columns:42px 1fr;gap:4px 12px}
+ .payOutcome{display:flex;align-items:center;gap:8px;grid-column:2;margin:0;text-align:left}
+ .payOutcome b{font-size:12px}.payHeadline strong{font-size:27px}
+ .payoutBall{grid-row:span 2;width:39px;font-size:19px}
+ .payRows{font-size:12px}.payRows tbody th{font-size:12px}
+ .payRows th,.payRows td{padding:8px 3px}
+ .payRows th:first-child{padding-left:7px}
+ .payRows :is(td,th):last-child{padding-right:7px}
+ .payRows thead th{font-size:10.5px}
+ .payTip{gap:4px}.payTip i{width:13px;height:13px}
+ .payCredit{padding:10px 8px;gap:4px;flex-wrap:wrap}
+ .payCredit b{font-size:14px;gap:4px}.payCredit .coin{width:16px;height:16px}
+ .payCredit small{font-size:11px}
+ .payCredit b span:first-child:not(.coin):not(#paidBalance){font-size:11px}
+}
+
+/* Show the dealer's decision only at showdown. */
+.bankRecap{border-top:1px solid #ffdf892f;margin-top:4px;font-size:13px}
+.bankRecap summary{color:#ffdf96;cursor:pointer;padding:10px 0 1px;font-weight:700}
+.bankRecap small{display:block;margin-top:8px;font-size:13px;line-height:1.45;color:#d1d1e0}
+.bankRecap div{margin-top:11px;align-items:center}
+.bankRecap div b{font-size:12px;color:#67f1cd}
+.bankRecap .bankCards{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:5px}
+.bankCards span{display:grid;place-items:center;border-radius:6px;color:#171427;background:linear-gradient(#fffdf7,#f3ecdc);height:39px;font:bold 17px Georgia,serif;box-shadow:0 2px 5px #0006}
+.bankCards .redSuit{color:#bf1034}
+.bankCards .retained{box-shadow:inset 0 0 0 2px #9e6414,0 0 0 1px #ffd67b,0 0 10px #ffbb4430;background:#ffedbd}
+.bankRecap .keptKey{font-size:12px;color:#ffdb90}
+@media(max-width:380px){.bankCards span{font-size:14px;height:34px}}
+.spinMark{position:absolute;top:39px;display:grid;justify-items:center;gap:9px;color:#f2e7ca;font-size:13px;font-weight:700;line-height:1}
+.spin0{left:5%}.spin1{right:5%}
+.spinMark .payoutBall{width:41px;font-size:20px}
+.spinMark:not(.counted) .payoutBall{border-color:#c0baa6;box-shadow:0 0 0 2px #0715129a,0 3px 7px #0006}
+.spinMark b{color:#ffe495;font-size:12px;text-shadow:0 1px 3px #210f00}
+@media(max-width:1040px){
+ .spinMark{font-size:11px;gap:7px;top:34px}.spinMark b{font-size:10px}
+ .spinMark .payoutBall{width:33px;font-size:16px;border-width:2px}
+ .spin0{left:3%}.spin1{right:3%}
+}

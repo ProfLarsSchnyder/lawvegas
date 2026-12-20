@@ -20,18 +20,118 @@ function comparePoker(a,b){
  return 0
 }
 const pokerName=a=>scoreRank[pokerValue(a)[0]];
-function dealOpponent(s){
- const initial=s.deck.splice(0,5),rank=pokerValue(initial)[0];
- const keep=new Set();
- if(rank>=4)initial.forEach(c=>keep.add(c));
- else if(rank>0)initial.forEach(c=>{if(initial.some(a=>a!==c&&value(a)===value(c)))keep.add(c)});
- else{
-  const flush=seq(4).map(j=>initial.filter(c=>Math.floor(c/13)===j)).find(a=>a.length===4);
-  const run=seq(10).map(j=>initial.filter(c=>value(c)>=j+1&&value(c)<=j+5||!j&&value(c)===14)).find(a=>a.length===4);
-  (flush||run||initial.slice().sort((a,b)=>value(b)-value(a)).slice(0,2)).forEach(c=>keep.add(c))
+// Compare candidate hands with a fixed sample of opponents playing one or two
+// draws. This model never sees the current deck, task, stake or player's cards.
+const bankStrategy=(()=>{
+ const code=cards=>{
+  const v=pokerValue(cards);
+  let n=0;
+  for(let i=0;i<6;i++)n=n*15+(v[i]||0);
+  return n
+ };
+ function typicalHold(cards){
+  const category=pokerValue(cards)[0];
+  if(category>=4)return cards;
+  if(category)return cards.filter(c=>cards.some(d=>c!==d&&value(c)===value(d)));
+  for(let j=0;j<4;j++){
+   const suit=cards.filter(c=>Math.floor(c/13)===j);
+   if(suit.length===4)return suit
+  }
+  for(let lo=3;lo<=10;lo++){
+   const run=cards.filter(c=>value(c)>=lo&&value(c)<lo+4);
+   if(run.length===4)return run
+  }
+  return cards.filter(c=>value(c)>=12)
  }
- s.exchanged=5-keep.size;
- const after=initial.map(c=>keep.has(c)?c:s.deck.pop());
+ function referenceHands(){
+  // Local generator keeps the benchmark identical across rounds and leaves
+  // the actual shuffle alone. Both the original and the best draw count.
+  let seed=239821;
+  const scores=[],pack=Array.from({length:52},(_,i)=>i);
+  for(let trial=0;trial<2048;trial++){
+   let pos=0;
+   function draw(){
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+    const j=pos+Math.floor((52-pos)*seed/4294967296);
+    [pack[pos],pack[j]]=[pack[j],pack[pos]];
+    return pack[pos++]
+   }
+   let hand=Array.from({length:5},draw),best=code(hand);
+   for(let pass=0;pass<2;pass++){
+    const kept=typicalHold(hand);
+    hand=hand.map(c=>kept.includes(c)?c:draw());
+    best=Math.max(best,code(hand));scores.push(best)
+   }
+  }
+  return scores.sort((a,b)=>a-b)
+ }
+ let reference;
+ function strength(cards){
+  reference??=referenceHands();
+  const score=code(cards);
+  let lo=0,hi=reference.length;
+  while(lo<hi){
+   const mid=(lo+hi)>>1;
+   if(reference[mid]<score)lo=mid+1;else hi=mid
+  }
+  let end=lo;
+  while(reference[end]===score)end++;
+  return (lo+end)/(2*reference.length)
+ }
+ // Cache by rank counts (base 8). The only suit-dependent case is a flush.
+ const cache=new Map(),keys=Array.from({length:13},(_,r)=>8**r);
+ function outcomes(key,ranks){
+  let row=cache.get(key);
+  if(!row){
+   const normal=strength(ranks.map((r,i)=>r+13*(i%4)));
+   const flush=new Set(ranks).size===5?strength(ranks):0;
+   row={normal,flush};cache.set(key,row)
+  }
+  return row
+ }
+ const bits=[0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4];
+ const choose=[[1],[1,1],[1,2,1],[1,3,3,1],[1,4,6,4,1]];
+ return function chooseHold(hand){
+  if(pokerValue(hand)[0]>=4)return hand.slice();
+  const floor=strength(hand),blocked=Array(13).fill(0);
+  for(const c of hand)blocked[c%13]|=1<<Math.floor(c/13);
+  const available=blocked.map(b=>4-bits[b]);
+  let best=-1,keep=[];
+  // Evaluate every hold. Group draws from the 47 unseen cards by rank
+  // and count every legal suit combination, including straight flushes.
+  for(let mask=31;mask>=0;mask--){
+   const held=hand.filter((_,i)=>mask&(1<<i)),ranks=held.map(c=>c%13);
+   const suits=held.reduce((s,c)=>s&(1<<Math.floor(c/13)),15);
+   let weighted=0,total=0;
+   function draws(min,key,ways,common){
+    if(ranks.length===5){
+     const row=outcomes(key,ranks),flushes=bits[common];
+     weighted+=(ways-flushes)*Math.max(floor,row.normal)+flushes*Math.max(floor,row.flush);
+     total+=ways;return
+    }
+    const len=ranks.length;
+    for(let r=min;r<13;r++){
+     const count=available[r];
+     for(let k=1;k<=count&&len+k<=5;k++){
+      ranks.push(r);
+      draws(r+1,key+k*keys[r],ways*choose[count][k],k===1?common&~blocked[r]:0)
+     }
+     ranks.length=len
+    }
+   }
+   draws(0,ranks.reduce((sum,r)=>sum+keys[r],0),1,suits);
+   const equity=weighted/total;
+   if(equity>best){best=equity;keep=held}
+  }
+  return keep
+ }
+})();
+function dealOpponent(s){
+ const initial=s.deck.splice(0,5);
+ const held=bankStrategy(initial);
+ const after=initial.map(c=>held.includes(c)?c:s.deck.pop());
+ s.exchanged=5-held.length;
+ s.bankDraw={initial,after};
  s.bank=comparePoker(initial,after)>0?initial:after
 }
 function scorePoker(){
@@ -51,11 +151,42 @@ function pokerTable(s){
   <div class="seat"><b>Ihre Hand</b><span>${s.cards.length?pokerName(s.cards):'Verdeckt'}</span></div>
   ${active&&s.tries?'<small>Beste Hand · '+pokerName(s.best)+'</small>':''}</div>`
 }
+function bankRecap(s){
+ if(!s.bankDraw)return '';
+ const {initial,after}=s.bankDraw;
+ const kept=initial.filter((c,i)=>c===after[i]),start=pokerValue(initial)[0];
+ const pair=kept.length===2&&value(kept[0])===value(kept[1]);
+ const flush=kept.length===4&&kept.every(c=>Math.floor(c/13)===Math.floor(kept[0]/13));
+ const line=kept.length===4&&new Set(kept.map(value)).size===4;
+ const target=!s.exchanged?'Die Bank behielt ihre fertige Hand.':
+  !kept.length?'Keine Karte bot allein einen ausreichenden Vorteil. Die Bank zog fünf neue Karten.':
+  start===3?'Die Bank hielt den Drilling und spielte auf ein Full House oder einen Vierling.':
+  start===2&&kept.length===4?'Die Bank hielt beide Paare und spielte auf ein Full House.':
+  start===2?'Die Bank behielt ein Paar und versuchte, einen Drilling oder stärkere Paare zu bilden. Bleibt das Startblatt stärker, wird es gewertet.':
+  pair?'Die Bank hielt ihr Paar und zog drei Karten für ein zweites Paar oder einen Drilling.':
+  flush?'Die Bank hielt vier Karten derselben Farbe und spielte auf einen Flush.':
+  line?'Die Bank hielt vier Karten und spielte auf eine Strasse.':
+  kept.length===1?'Die Bank hielt eine hohe Karte und versuchte, ein hohes Paar zu bilden.':
+  'Die Bank hielt die Karten mit den besten Aussichten auf eine stärkere Hand.';
+ const row=cards=>cards.map((c,i)=>{
+  const rank=value(c),suit=Math.floor(c/13);
+  return '<span class="'+([1,2].includes(suit)?'redSuit ':'')+(initial[i]===after[i]?'retained':'')+'">'+(rank>10?'JQKA'[rank-11]:rank)+faces[suit]+'</span>'
+ }).join('');
+ const better=comparePoker(initial,after)>0;
+ return `<details class="bankRecap"><summary>So spielte die Bank</summary>
+ <small>${target}</small>
+ <div>Startblatt ${better||!s.exchanged?'<b>Gewertet</b>':''}</div>
+ <div class="bankCards">${row(initial)}</div>
+ ${s.exchanged?`<div>Nach dem Tausch ${!better?'<b>Gewertet</b>':''}</div>
+ <div class="bankCards">${row(after)}</div>
+ ${kept.length?'<small class="keptKey">Gold umrandet · Gehaltene Karten</small>':''}`:''}
+ </details>`
+}
 function pokerSummary(s){
  const a=pokerValue(s.cards),b=pokerValue(s.bank),same=a[0]===b[0],j=a.findIndex((n,i)=>n!==b[i]);
  const label=n=>n<11?n:['Bube','Dame','König','Ass'][n-11];
  let note=(!same?'Die höhere Kombination gewinnt.':j===-1?'Beide Hände sind gleich stark. Die Kartenfarbe entscheidet nie.':'Entscheidend ist der Kartenwert '+label(Math.max(a[j],b[j]))+' gegenüber '+label(Math.min(a[j],b[j]))+'.');
- return `<div class="comparison"><div>Sie <b>${pokerName(s.cards)}</b></div><div>Bank <b>${pokerName(s.bank)}</b></div><small>${note}</small></div>`
+ return `<div class="comparison"><div>Sie <b>${pokerName(s.cards)}</b></div><div>Bank <b>${pokerName(s.bank)}</b></div><small>${note}</small>${bankRecap(s)}</div>`
 }
 const examples=[
  ['A♠ K♥ J♣ 7♦ 3♠','Keine Kombination'],
@@ -175,6 +306,7 @@ function flyChips(s){
  const receipt=document.querySelector('.receipt');
  if(!receipt||reduced()||typeof receipt.animate!=='function')return;
  receipt.animate([{opacity:.45,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});
+ if(s.i===3)return tablePayout(s,receipt);
  if(s.amount<=0)return;
  const from=receipt.querySelector('.chipPile'),paid=$('paidBalance');
  const end=user().balance,start=end-s.stake-s.amount;
@@ -210,6 +342,90 @@ function flyChips(s){
   }
  }
  requestAnimationFrame(frame)
+}
+
+// Pay exact chip denominations. Large awards move in short stacks of at most five.
+function payoutStacks(amount){
+ const stacks=[];
+ for(const value of [100,50,25,10,5]){
+  while(amount>=value){
+   const count=Math.min(5,Math.floor(amount/value));
+   stacks.push({value,count});amount-=value*count
+  }
+ }
+ return stacks
+}
+function tablePayout(s,receipt){
+ const lines=rouletteLines(s,s.ball),paid=$('paidCount');
+ if(!s.stake||!paid||s.paidAtClose==null)return;
+ const layer=document.createElement('div');
+ layer.className='chipFlight payFlight';layer.setAttribute('aria-hidden','true');
+ document.querySelector('.gamePage').append(layer);
+ const anchor=el=>{
+  const rect=el.getBoundingClientRect();
+  return {x:rect.left+rect.width/2,y:rect.top+rect.height/2}
+ };
+ const visible=el=>{
+  const point=anchor(el);
+  return point.y>Math.max(0,$('top').getBoundingClientRect().bottom)&&point.y<innerHeight-6
+ };
+ const payout=lines.reduce((sum,row)=>sum+row.back,0);
+ const tasks=[];let count=0;
+ for(const row of lines){
+  const marker=document.querySelector('.g3 [data-jet="'+row.index+'"]');
+  const line=receipt.querySelector('[data-line="'+row.index+'"]');
+  if(!marker||!line)continue;
+  const credit=line.querySelector('.paidOut'),start=visible(marker)?marker:line.querySelector('.payTip i');
+  if(!row.hit){
+   if(visible(marker))marker.animate([{opacity:1,translate:'0 0'},{opacity:1,offset:.3},{opacity:0,translate:'0 -36px'}],{duration:390,delay:row.index*43,easing:'ease-in'});
+   continue
+  }
+  const stacks=payoutStacks(row.back),delay=280+count*300;
+  count++;
+  const fromBoard=start===marker;
+  stacks.forEach(({value,count},j)=>{
+   const pile=document.createElement('span');
+   pile.className='movingStack '+jetClass(value);
+   pile.innerHTML=seq(count).map(k=>'<i style="--z:'+k+'">'+value+'</i>').join('');
+   layer.append(pile);
+   tasks.push({pile,start,credit,delay:delay+j*58,amount:value*count,j})
+  });
+  if(fromBoard)marker.animate([{scale:'1'},{scale:'1.25'},{scale:'1'}],{duration:410,delay:delay-120});
+  line.animate([{backgroundColor:'#ffd77300'},{backgroundColor:'#ffd77338',offset:.33},{backgroundColor:'#ffd77300'}],{duration:850,delay:delay+240});
+ }
+ if(!tasks.length){layer.remove();return}
+ const wallet=document.querySelector('.wallet .coin'),local=receipt.querySelector('.payCredit .coin');
+ paid.textContent='0';
+ const began=performance.now();
+ function tick(now){
+  if(game!==s||s.phase!=='done'||!paid.isConnected){layer.remove();return}
+  let remaining=0;
+  const elapsed=now-began;
+  const dest=anchor(visible(wallet)?wallet:visible(local)?local:paid);
+  for(const task of tasks){
+   const {pile,start,credit,delay,amount,j}=task;
+   const t=(elapsed-delay)/1050;
+   if(t>=1){pile.style.opacity=0;continue}
+   remaining+=amount;
+   if(t<0)continue;
+   const first=t<.49;
+   const from=anchor(first?start:credit),to=first?anchor(credit):dest;
+   const u=first?t/.49:(t-.49)/.51,curve=Math.sin(Math.PI*u);
+   const x=from.x+(to.x-from.x)*u+curve*(first?(j%2?18:-18):26+j*2);
+   const y=from.y+(to.y-from.y)*u-curve*(first?49:28);
+   pile.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%) scale('+(1-.34*t+.12*curve)+')';
+   pile.style.opacity=Math.min(1,t*8,(1-t)*9)
+  }
+  const current=fmt(payout-remaining);
+  if(paid.textContent!==current){paid.textContent=current;tone(740+Math.min(200,elapsed/12),.045)}
+  if(remaining)requestAnimationFrame(tick);
+  else{
+   layer.remove();
+   const target=visible(wallet)?wallet:local;
+   target.animate([{filter:'brightness(1)'},{filter:'brightness(1.8)',scale:'1.17'},{filter:'brightness(1)'}],{duration:310})
+  }
+ }
+ requestAnimationFrame(tick)
 }
 
 function exchangeMotion(s,incoming){
@@ -272,8 +488,60 @@ function winsBet(key,n){
 }
 const betTotal=bets=>bets.reduce((sum,b)=>sum+b.amount,0);
 const validBets=s=>s.bets.length>0&&s.bets.length<=rouletteLimit&&s.stake===betTotal(s.bets)&&s.stake<=user().balance&&new Set(s.bets.map(b=>b.key)).size===s.bets.length&&s.bets.every(b=>rouletteBet(b.key)&&rouletteChips.includes(b.amount)&&(!b.amount===!s.stake));
+// Use the same per-bet settlement for the table, score and chip animation.
+function rouletteLines(s,n,practice=false){
+ return s.bets.map(({key,amount},index)=>{
+  const opt=rouletteBet(key),stake=practice?1:amount,hit=winsBet(key,n);
+  const back=hit?stake*(1+opt.pay):0;
+  return {key,index,stake,hit,back,net:back-stake,name:opt.name}
+ })
+}
 function rouletteNet(s,n,practice=false){
- return s.bets.reduce((sum,b)=>sum+(practice?1:b.amount)*(winsBet(b.key,n)?rouletteBet(b.key).pay:-1),0)
+ return rouletteLines(s,n,practice).reduce((total,row)=>total+row.net,0)
+}
+const signedChips=value=>(value<0?'−':value>0?'+':'')+fmt(Math.abs(value));
+const wheelColor=n=>n===0?'Grün':red(n)?'Rot':'Schwarz';
+function wheelBadge(n){
+ return `<span class="payoutBall ${n===0?'greenBall':red(n)?'redBall':'blackBall'}" aria-label="${n} ${wheelColor(n)}">${n}</span>`
+}
+function betCaption(row){
+ const opt=insideBets.get(row.key);
+ if(!opt)return row.name;
+ const numbers=opt.numbers;
+ const label=numbers.length>=5?numbers[0]+' bis '+numbers.at(-1):numbers.join(' · ');
+ return opt.kind+'<small>'+label+'</small>'
+}
+function betBreakdown(s,n,actual=false){
+ const rows=rouletteLines(s,n),total=betTotal(s.bets),back=rows.reduce((sum,row)=>sum+row.back,0);
+ return `<table class="payRows" aria-label="Tipps auf ${n} ${wheelColor(n)}">
+ <thead><tr><th scope="col">Tipp</th>${total?'<th scope="col">Einsatz</th><th scope="col">Auszahlung</th><th scope="col">Netto</th>':'<th scope="col">Ergebnis</th>'}</tr></thead>
+ <tbody>${rows.map(row=>`<tr class="${row.hit?'paidHit':'paidMiss'}" ${actual?'data-line="'+row.index+'"':''}>
+ <th scope="row"><span class="payTip"><i aria-label="${row.hit?'Treffer':'Daneben'}">${row.hit?'✓':'×'}</i><span>${betCaption(row)}</span></span></th>
+ ${total?`<td>${fmt(row.stake)}</td><td class="paidOut">${fmt(row.back)}</td><td>${signedChips(row.net)}</td>`:`<td>${row.hit?'Treffer':'Daneben'}</td>`}</tr>`).join('')}</tbody>
+ ${total?`<tfoot><tr><th scope="row">Gesamt</th><td>${fmt(total)}</td><td>${fmt(back)}</td><td class="${back>total?'positive':back<total?'negative':''}">${signedChips(back-total)}</td></tr></tfoot>`:''}</table>`
+}
+function rouletteReceipt(s){
+ const final=s.phase==='done',n=s.ball,two=s.spins?.length===2,other=two?1-s.countedSpin:null;
+ const net=rouletteNet(s,n),back=s.stake+net,amount=signedChips(net);
+ const state=!s.stake?'practice':net>0?'gain':net<0?'loss':'push';
+ const hits=s.bets.filter(b=>winsBet(b.key,n)).length;
+ const title=!s.stake?'Übungsrunde':net>0?'Gewinn':net<0?'Verlust':'Ausgeglichen';
+ const spin=two?(s.countedSpin+1)+'. Dreh zählt':final?'Ergebnis':'Erster Dreh';
+ const balance=s.paidAtClose??user().balance;
+ return `<section class="receipt wheelPay ${state}" role="status">
+ <div class="payBanner">${wheelBadge(n)}
+ <div class="payHeadline"><span>${spin} · ${wheelColor(n)}</span>
+ <strong>${s.stake?amount+' Chips':hits+' Treffer'}</strong></div>
+ <div class="payOutcome"><b>${title}</b><small>${s.stake?hits+' von '+s.bets.length+' getroffen':'Ohne Einsatz'}</small></div>
+ </div>
+ ${betBreakdown(s,n,true)}
+ ${s.stake?`<div class="payNote">Die Auszahlung enthält den Einsatz der getroffenen Tipps.</div>`:''}
+ ${final?`<div class="payCredit">
+ <div><small>${s.stake?'Gutgeschrieben':'Übungsmodus'}</small><b>${chip}<span id="paidCount">${fmt(back)}</span> Chips</b></div>
+ <div><small>Guthaben</small><b>${s.stake&&s.paidAtClose!=null?'<span>'+fmt(balance-net)+' →</span> ':''}<span id="paidBalance">${fmt(balance)}</span></b></div></div>`:
+ '<div class="pendingPay">Zwischenstand · Noch nicht abgerechnet</div>'}
+ ${two?`<details class="otherSpin"><summary>${other+1}. Dreh · ${s.spins[other]} ${wheelColor(s.spins[other])} · Nicht gewertet</summary>${betBreakdown(s,s.spins[other])}</details>`:''}
+ </section>`
 }
 function denomination(amount){
  const s=game;if(!rouletteChips.includes(amount))return;
@@ -300,8 +568,11 @@ function putChip(key,remove=false){
  tone(remove||bets.length<1?390:670);drawGame()
 }
 function chipAt(s,key){
- const b=s.bets.find(x=>x.key===key);
- return b?'<span aria-hidden="true" class="betDisc '+jetClass(b.amount)+'">'+(b.amount||'Ü')+'</span>':''
+ const index=s.bets.findIndex(b=>b.key===key);
+ if(index<0)return '';
+ const b=s.bets[index];
+ const status=s.ball==null?'':winsBet(key,s.ball)?' jetHit':' jetMiss';
+ return '<span aria-hidden="true" data-jet="'+index+'" class="betDisc '+jetClass(b.amount)+status+'">'+(b.amount||'Ü')+'</span>'
 }
 function rouletteBoard(s){
  const entry=s.phase==='bet',disabled=entry?'':'disabled';
@@ -359,11 +630,11 @@ function applyCombination(key){
  game.split=false;game.anchor=null;modal.close();putChip(key)
 }
 function roulettePreview(s){
- const entry=s.phase==='bet',final=s.phase==='done';
+ const entry=s.phase==='bet';
  if(!s.bets.length)return '<div class="tipStats">Wählen Sie den Chipwert und tippen Sie auf das Spielfeld. Über «Kombinationen» können Sie sich alle Zahlenpaare, Dreier, Vierer, Sechser und Kolonnen anzeigen lassen.</div>';
  const lines=s.bets.map((b,i)=>{
-  const opt=rouletteBet(b.key),hit=final&&winsBet(b.key,s.ball);
-  return `<div class="placedRow"><b>${opt.name}</b><span>${b.amount?b.amount+' Chips':'Üben'}${final?' · '+(hit?'Treffer':'Daneben'):''}</span>${entry?action('×','putChip(game.bets['+i+'].key,true)','erase'):''}</div>`
+  const opt=rouletteBet(b.key);
+  return `<div class="placedRow"><b>${opt.name}</b><span>${b.amount?b.amount+' Chips':'Üben'}</span>${entry?action('×','putChip(game.bets['+i+'].key,true)','erase'):''}</div>`
  }).join('');
  return `<div class="tipStats">${lines}<div class="totalStake"><b>Gesamt</b><strong>${s.stake} Chips</strong></div></div>`
 }

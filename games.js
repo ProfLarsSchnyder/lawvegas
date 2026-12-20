@@ -56,7 +56,7 @@ const guides=[
  'Setzen Sie einmal für die ganze Karte. Sie erhalten nacheinander fünf zufällige Hinweise zu den neun Begriffen. Tippen Sie jeweils auf den passenden Begriff.',
  'Das Feld wird markiert. Nach fünf Hinweisen erhalten Sie für eine Linie den doppelten, für zwei Linien den dreifachen Einsatz ausbezahlt.',
  'Das gesuchte Feld bleibt frei. Sie spielen ohne weiteren Einsatz weiter. Ohne vollständige Linie geht der Karteneinsatz verloren.'],
- ['Schlagen Sie die Bank mit der stärkeren Fünferhand. Beide Seiten ziehen verdeckt aus demselben Kartenspiel. Die Bank tauscht einmal und zeigt ihre Karten erst beim Aufdecken.',
+ ['Schlagen Sie die Bank mit der stärkeren Fünferhand. Beide Seiten ziehen verdeckt aus demselben Kartenspiel. Die Bank entscheidet anhand ihrer eigenen fünf Karten, welche sie behält. Sie darf einmal tauschen.',
  'Ordnen Sie drei Fälle zu. Tippen Sie danach auf die Karten, die Sie behalten möchten. Tauschen Sie die übrigen oder decken Sie direkt auf. Für beide Seiten zählt jeweils die beste Hand.',
  'Alle drei Fälle richtig zugeordnet? Sie dürfen zweimal statt einmal tauschen.',
  'Sie dürfen einmal tauschen. Ein Sieg bringt einen Einsatz Gewinn. Bei Gleichstand erhalten Sie Ihren Einsatz zurück.'],
@@ -144,9 +144,9 @@ function startTable(i){
 }
 function prepare(){
  let s=game;
- Object.assign(s,{phase:'bet',bet:null,locked:false,result:'',ok:null,held:[],tries:0,cards:[],bank:[],roll:[3,4],spin:0,reels:[0,1,2],amount:0,best:null,delta:0,ticket:null,foil:null,used:[],bestTicket:null,ball:null,bonus:'',won:false,comment:'',busy:false});
+ Object.assign(s,{phase:'bet',bet:null,locked:false,result:'',ok:null,held:[],tries:0,cards:[],bank:[],bankDraw:null,roll:[3,4],spin:0,reels:[0,1,2],amount:0,best:null,delta:0,ticket:null,foil:null,used:[],bestTicket:null,ball:null,bonus:'',won:false,comment:'',busy:false});
  if(s.i===3){
-  s.bets=[];s.anchor=null;s.split=false;s.spins=[];s.countedSpin=null;
+  s.bets=[];s.anchor=null;s.split=false;s.spins=[];s.countedSpin=null;s.paidAtClose=null;
   const preferred=s.denom??25;
   s.denom=preferred<=user().balance?preferred:user().balance>=10?10:user().balance>=5?5:0;
   s.stake=0
@@ -198,9 +198,9 @@ function drawGame(){
  <section class="gameSplit"><div class="felt g${i}"><div class="tableCaption">${i===1?'Law Vegas':titles[i]+' &nbsp; ♦ &nbsp; Law Vegas'}</div>
  ${renderTable(s)}
  <div class="tableLabel">${s.result||boardLabel(s)}</div></div>
- <div class="panel challenge stack" aria-live="polite">
+ <div class="panel challenge stack${i===3&&s.ball!=null?' showPay':''}" aria-live="polite">
  <div class="steps">${(i===1?['Karte','Hinweis','Auflösung','Resultat']:['Einsatz','Aufgabe','Spiel','Resultat']).map((t,j)=>'<span class="'+((ready?0:s.phase==='ask'?1:done?3:2)===j?'active':'')+'">'+t+'</span>').join('')}</div>
- ${ready?betForm(s):`<div class="between"><span class="row gold">${chip} ${s.stake?'Einsatz '+s.stake:'Ohne Einsatz'}</span><small>${done?'Abgerechnet':i===1?'Für die ganze Karte':'Festgelegt'}</small></div>
+ ${ready?betForm(s):`<div class="between wagerLine"><span class="row gold">${chip} ${s.stake?'Einsatz '+s.stake:'Ohne Einsatz'}</span><small>${done?'Abgerechnet':i===1?'Für die ganze Karte':'Festgelegt'}</small></div>
  ${s.phase==='ask'?taskView(s,q):s.phase==='clue'?bingoFeedback(s):done?results(s):playView(s)}`}
  </div></section>
  <div class="between gameFoot"><button class="link" onclick="home()">Speichern und zur Lobby</button></div></div>`;
@@ -327,14 +327,16 @@ function settle(mult,result,net=mult*game.stake){
  const s=game;if(!s.locked)return;
  s.locked=false;s.phase='done';s.won=mult>0;s.result=result;
  s.amount=net;s.net+=s.amount;
- user().balance+=s.stake+s.amount;header();tone(s.amount>0?910:370,.16);drawGame();
+ user().balance+=s.stake+s.amount;
+ if(s.i===3)s.paidAtClose=user().balance;
+ header();tone(s.amount>0?910:370,.16);drawGame();
  const receiptEl=document.querySelector('.receipt');
  if(receiptEl)receiptEl.scrollIntoView({block:'nearest',behavior:'instant'});
  flyChips(s)
 }
 function results(s){
- return `${receipt(s)}
- ${s.i===2&&s.bank.length?pokerSummary(s):''}${s.i===3?spinHistory(s)+roulettePreview(s):''}${knowledge(s,!s.ok||s.i===1)}${action((s.idx+1===s.questions.length?'Auswertung':'Nächster Einsatz')+icon('next',18),'nextTask()')}`
+ return `${s.i===3?rouletteReceipt(s):receipt(s)}
+ ${s.i===2&&s.bank.length?pokerSummary(s):''}${knowledge(s,!s.ok||s.i===1)}${action((s.idx+1===s.questions.length?'Auswertung':'Nächster Einsatz')+icon('next',18),'nextTask()')}`
 }
 function playView(s){
  const i=s.i;
@@ -352,10 +354,11 @@ function playView(s){
  text='Halten Sie die Karten, die Sie behalten möchten. Die Bank hat '+(s.exchanged===0?'keine Karten getauscht':s.exchanged===1?'eine Karte getauscht':s.exchanged+' Karten getauscht')+'. Die beste Hand zählt.';
  buttons=action(n===1?'Eine Karte tauschen':n+' Karten tauschen','exchange()','cta',!n)+action('Gegen die Bank aufdecken','scorePoker()','btn');break}
  case 3:
-  header=s.tries?'Erster Dreh · '+spinText(s,s.ball):betName(s);
-  text=s.tries?'Alle Tipps bleiben liegen. Der bessere Dreh zählt.':s.ok?'Sie dürfen zweimal drehen. Der bessere Dreh zählt.':'Sie haben einen Dreh.';
-  buttons=roulettePreview(s)+action(s.tries?'Kostenlos nochmals drehen':'Kugel starten','spinRoulette()')+
-   (s.tries?action('Ersten Dreh werten','finishRoulette()','btn'):'');break;
+  if(s.tries)return rouletteReceipt(s)+'<p>Sie können nochmals drehen. Nur der bessere Dreh zählt.</p>'+
+   action('Kostenlos nochmals drehen','spinRoulette()')+action('Ersten Dreh werten','finishRoulette()','btn')+knowledge(s);
+  header=betName(s);
+  text=s.ok?'Sie dürfen zweimal drehen. Der bessere Dreh zählt.':'Sie haben einen Dreh.';
+  buttons=roulettePreview(s)+action('Kugel starten','spinRoulette()');break;
  case 4:header=s.tries?'Freidreh':'Walzen starten';text=s.tries?'Halten Sie durch Antippen bis zu zwei Walzen. Das bessere Ergebnis zählt.':'Zwei gleiche Symbole bringen einen Einsatz Gewinn, drei gleiche drei Einsätze.';
  buttons=action(s.tries?'Freidreh nutzen':'Drehen','slots()')+(s.tries?action('Ergebnis behalten','payReels()','btn'):'');break;
  case 5:
@@ -478,7 +481,11 @@ function reviewResult(){pop(game.ok?'Richtig':'Lösung prüfen',explanation(game
 
 
 function rouletteUI(s){
- return `<div class="wheelMount"><canvas id="rouletteWheel" width="1080" height="1080" aria-label="Roulettekessel mit 37 Zahlen" style="transform:rotate(${s.spin}deg)"></canvas><div class="metal"><i></i><i></i><b></b></div>
+ const history=(s.spins||[]).map((n,i)=>{
+  const counts=s.countedSpin===i;
+  return `<div class="spinMark spin${i} ${counts?'counted':''}">${i+1}. Dreh${wheelBadge(n)}${counts?'<b>Gewertet</b>':''}</div>`
+ }).join('');
+ return `${history}<div class="wheelMount"><canvas id="rouletteWheel" width="1080" height="1080" aria-label="Roulettekessel mit 37 Zahlen" style="transform:rotate(${s.spin}deg)"></canvas><div class="metal"><i></i><i></i><b></b></div>
  <div id="orbit" class="${s.ball!==null?'landed':''}"><span></span></div></div>
  ${rouletteBoard(s)}`
 }
@@ -512,12 +519,6 @@ function spinText(s,n){
  const value=s.stake?netText(score)+' Chips':score>0?'Gewinn':score<0?'Verlust':'Ausgeglichen';
  return n+' '+(!n?'Grün':red(n)?'Rot':'Schwarz')+' · '+value
 }
-function spinHistory(s){
- if(s.spins?.length!==2)return '';
- return '<div class="spinHistory">'+s.spins.map((n,j)=>
-  '<div class="'+(j===s.countedSpin?'counted':'')+'"><span>'+(j+1)+'. Dreh</span><b>'+spinText(s,n)+'</b></div>'
- ).join('')+'</div>'
-}
 function finishRoulette(){
  const s=game;
  if(s?.i!==3||!s.locked||s.busy||s.phase!=='play'||!s.spins?.length)return;
@@ -525,7 +526,9 @@ function finishRoulette(){
  const best=scores.length===2&&scores[1]>=scores[0]?1:0;
  s.countedSpin=best;
  s.ball=s.spins[best];
- s.spin=360*Math.ceil(s.spin/360)-rouletteNumbers.indexOf(s.ball)*360/37;
+ // Keep the physical wheel at its last stop. Only the bets and receipt
+ // refer to the best spin when the free second spin was worth less.
+ s.spin=360*Math.ceil(s.spin/360)-rouletteNumbers.indexOf(s.spins.at(-1))*360/37;
  const label=s.spins.length===1?'':'Gewertet · '+(best+1)+'. Dreh · ';
  settle(scores[best],label+spinText(s,s.ball),rouletteNet(s,s.ball))
 }
@@ -542,7 +545,8 @@ function spinRoulette(){
   s.spin=stop;s.ball=n;
   s.spins??=[];s.spins.push(n);s.tries=s.spins.length;
   if(s.tries>=s.limit)return finishRoulette();
-  s.result=spinText(s,n);drawGame();focusBoard()
+  s.result=spinText(s,n);drawGame();
+  document.querySelector('.wheelPay')?.scrollIntoView({block:'nearest',behavior:'instant'})
  })
 }
 function fortuneUI(s){
