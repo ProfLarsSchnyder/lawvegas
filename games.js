@@ -10,11 +10,36 @@ const slotIcons=['7','♥','♠','★','♦','♣'];
 function die(n){let pips=[[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]][n-1];return '<div class="die">'+seq(9).map(j=>'<i class="'+(pips.includes(j+1)?'pip':'')+'"></i>').join('')+'</div>'}
 function reels(s){return '<div class="reels">'+s.reels.map((v,j)=>`<button ${s.phase!=='hold'?'disabled':''} onclick="hold(${j})" class="slot ${s.held.includes(j)?'keep':''}"><b>${slotIcons[v]}</b></button>`).join('')+'</div>'}
 function scratch(){
- let c=$('scratch'),ctx=c.getContext('2d'),touched=new Set(),down=false,previous;
- paintFoil(ctx);ctx.globalCompositeOperation='destination-out';ctx.lineCap='round';ctx.lineWidth=80;
- function paint(e){if(!down)return;let b=c.getBoundingClientRect(),x=(e.clientX-b.left)*600/b.width,y=(e.clientY-b.top)*230/b.height;ctx.beginPath();ctx.moveTo(...(previous||[x,y]));ctx.lineTo(x+.1,y);ctx.stroke();previous=[x,y];
- if(x>=0&&x<600&&y>=0&&y<230)touched.add(Math.floor(x/60)+10*Math.floor(y/58));if(touched.size>=12){down=false;uncover()}}
- c.onpointerdown=e=>{down=true;previous=null;c.setPointerCapture(e.pointerId);paint(e)};c.onpointermove=paint;c.onpointerup=c.onpointercancel=()=>down=false
+ const s=game,c=$('scratch'),ctx=c.getContext('2d');
+ paintFoil(ctx);
+ // Store only the erased area, never the symbols. Resume even after leaving the table.
+ if(s.foil){
+  const erased=atob(s.foil),image=ctx.getImageData(0,0,c.width,c.height);
+  for(let i=0;i<erased.length;i++){
+   const flags=erased.charCodeAt(i);
+   for(let bit=0;bit<8;bit++)if(flags&(1<<bit))image.data[(i*8+bit)*4+3]=0
+  }
+  ctx.putImageData(image,0,0)
+ }
+ ctx.globalCompositeOperation='destination-out';ctx.lineCap='round';ctx.lineWidth=60;
+ let pointer=null,previous;
+ function paint(e){
+  if(pointer!==e.pointerId)return;
+  const b=c.getBoundingClientRect(),x=(e.clientX-b.left)*c.width/b.width,y=(e.clientY-b.top)*c.height/b.height;
+  ctx.beginPath();ctx.moveTo(...(previous||[x,y]));ctx.lineTo(x+.1,y);ctx.stroke();previous=[x,y]
+ }
+ c.onpointerdown=e=>{
+  if(pointer!==null||e.button!==0)return;
+  pointer=e.pointerId;previous=null;c.setPointerCapture(pointer);paint(e)
+ };
+ c.onpointermove=paint;
+ c.onpointerup=c.onpointercancel=c.onlostpointercapture=e=>{
+  if(pointer!==e.pointerId||s!==game||s.phase!=='rub')return;
+  pointer=null;
+  const data=ctx.getImageData(0,0,c.width,c.height).data,mask=new Uint8Array(c.width*c.height/8);
+  for(let i=0;i<mask.length*8;i++)if(data[i*4+3]<128)mask[i>>3]|=1<<(i%8);
+  s.foil=btoa(String.fromCharCode(...mask));persist()
+ }
 }
 function hyphen(val){return esc(val).replace('Gewohnheitsrecht','Gewohn&shy;heits&shy;recht').replace('Normenhierarchie','Normen&shy;hierar&shy;chie').replace('Gewaltenteilung','Gewal&shy;ten&shy;teilung').replace('Föderalismus','Föde&shy;ra&shy;lismus').replace('Verordnung','Ver&shy;ord&shy;nung').replace('Verfassung','Ver&shy;fas&shy;sung')}
 
@@ -23,16 +48,16 @@ const guides=[
  'Nach dem Einsatz erhalten Sie zwei Karten. Beantworten Sie die Frage, bevor Sie ziehen oder stehen bleiben.',
  'Sie sehen vor Ihrem ersten Zug die nächste Karte. Ziehen Sie, bekommen Sie genau diese Karte.',
  'Ohne Vorschau spielen Sie normal weiter. Sieg bringt +1 Einsatz, Gleichstand 0.'],
- ['Bilden Sie auf dem 3 × 3 Brett waagrechte, senkrechte oder diagonale Linien.',
- 'Lesen Sie den Hinweis nach dem Setzen. Tippen Sie den passenden Begriff direkt auf dem Brett an.',
- 'Das Feld wird markiert. Der Einsatz bleibt geschützt. Erst jede neu vollendete Linie bringt einen Einsatz Gewinn.',
- 'Das passende Feld bleibt frei. Sie verlieren nur den aktuellen Einsatz und spielen mit dem nächsten Hinweis weiter.'],
+ ['Bilden Sie auf der Karte eine waagrechte, senkrechte oder diagonale Linie aus drei markierten Feldern.',
+ 'Setzen Sie einmal für die ganze Karte. Sie erhalten nacheinander fünf zufällige Hinweise zu den neun Begriffen. Tippen Sie jeweils auf den passenden Begriff.',
+ 'Das Feld wird markiert. Nach fünf Hinweisen erhalten Sie für eine Linie den doppelten, für zwei Linien den dreifachen Einsatz ausbezahlt.',
+ 'Das gesuchte Feld bleibt frei. Sie spielen ohne weiteren Einsatz weiter. Ohne vollständige Linie geht der Karteneinsatz verloren.'],
  ['Schlagen Sie die Bank mit der stärkeren Fünferhand. Beide Seiten ziehen verdeckt aus demselben Kartenspiel. Die Bank tauscht einmal und zeigt ihre Karten erst beim Aufdecken.',
  'Ordnen Sie drei Fälle zu. Tippen Sie danach auf die Karten, die Sie behalten möchten. Tauschen Sie die übrigen oder decken Sie direkt auf. Für beide Seiten zählt jeweils die beste Hand.',
  'Alle drei Fälle richtig zugeordnet? Sie dürfen zweimal statt einmal tauschen.',
- 'Sie haben einen Tausch. Ein Sieg bringt einen Einsatz Gewinn. Bei Gleichstand erhalten Sie den Einsatz zurück, bei einer Niederlage verlieren Sie ihn.'],
- ['Platzieren Sie einen bis drei Tipps mit je höchstens 100 Chips. Setzen Sie auf eine Zahl, eine Gruppe oder die Linie zwischen zwei Zahlen.',
- 'Für zwei benachbarte Zahlen können Sie auch «Zahlenpaar» wählen. Bestätigen Sie Ihre Tipps, setzen Sie den Rechtssatz zusammen und starten Sie die Kugel.',
+ 'Sie dürfen einmal tauschen. Ein Sieg bringt einen Einsatz Gewinn. Bei Gleichstand erhalten Sie Ihren Einsatz zurück.'],
+ ['Setzen Sie auf eine Zahl, eine Gruppe oder mehrere benachbarte Zahlen. Sie haben bis zu drei Tipps mit je höchstens 100 Chips.',
+ 'Tippen Sie für zwei Zahlen auf eine gemeinsame Kante, für vier auf den Schnittpunkt. Am unteren Rand liegen die Reihen. Über «Kombinationen» wählen Sie die Zahlen auch aus einer Liste. Bestätigen Sie Ihre Tipps, lösen Sie das Satzpuzzle und starten Sie die Kugel.',
  'Trifft der erste Dreh keinen Ihrer Tipps, erhalten Sie einen zweiten Dreh für alle gesetzten Chips.',
  'Sie haben einen Dreh. Jeder Treffer bringt Chips. Die Chips auf den übrigen Feldern gehen verloren.'],
  ['Bringen Sie auf drei Walzen mindestens zwei gleiche Symbole zusammen.',
@@ -40,7 +65,7 @@ const guides=[
  'Sie können nach dem ersten Dreh bis zu zwei Symbole festhalten und die übrigen kostenlos neu drehen. Das bessere Ergebnis zählt.',
  'Es bleibt beim ersten Dreh. Ein Paar bringt +1 Einsatz, drei gleiche Symbole +3. Ohne Paar verlieren Sie den Einsatz.'],
  ['Zwei oder drei gleiche Symbole auf einem Los bringen einen Gewinn.',
- 'Ergänzen Sie das fehlende Wort. Wählen Sie dann ein Los und rubbeln Sie es mit Finger oder Maus frei. Es bleibt offen, bis Sie «Los schliessen» wählen.',
+ 'Ergänzen Sie das fehlende Wort. Wählen Sie ein Los und rubbeln Sie so lange, wie Sie möchten. Schliessen Sie das Los oben rechts mit dem X, um das Ergebnis zu sehen.',
  'Sie dürfen ein zweites Los öffnen. Das bessere Los zählt, beide zusammen kosten nur einen Einsatz.',
  'Sie erhalten ein Los. Ein Paar bringt +1 Einsatz, drei gleiche Symbole +3. Ohne Paar verlieren Sie den Einsatz.'],
  ['Tippen Sie vorab auf die Summe zweier Würfel. Die 7 ist ein eigener Tipp.',
@@ -52,9 +77,8 @@ const guides=[
  'Sie erhalten einen zusätzlichen Dreh. Das bessere Feld zählt, selbst wenn der zweite Dreh schlechter ist.',
  'Sie drehen einmal. Das Feld zeigt die Nettoänderung, beispielsweise +2 für zwei Einsätze Gewinn oder −1 für den Verlust des Einsatzes.']
 ];
-const protects=i=>i!==2&&i!==3;
-const advantage=['Vorschau auf die nächste Karte','Bingofeld und Linienbonus','Zweiter Kartentausch','Zweiter Dreh bei Fehltipp','Freidreh mit Haltefunktion','Zweites Rubbellos','Einen Würfel neu werfen','Zweiter Dreh'];
-const actionNames=['Karten geben','Hinweis aufdecken','Karten geben','Tipps bestätigen','Text aufdecken','Lücke aufdecken','Tipp bestätigen','Fall aufdecken'];
+const advantage=['Vorschau auf die nächste Karte','Der passende Begriff wird markiert.','Zweiter Kartentausch','Zweiter Dreh bei Fehltipp','Freidreh mit Haltefunktion','Zweites Rubbellos','Einen Würfel neu werfen','Zweiter Dreh'];
+const actionNames=['Karten geben','Bingokarte starten','Karten geben','Tipps bestätigen','Text aufdecken','Lücke aufdecken','Tipp bestätigen','Fall aufdecken'];
 const wheel=[1,-1,2,0,1,-1,3,0],wheelColors=['#087684','#b7184a','#9450d4','#354576','#158367','#c51c51','#b76b0e','#155190'];
 const rouletteNumbers=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
 const red=n=>rouletteNumbers.indexOf(n)%2===1;
@@ -64,7 +88,7 @@ const scoreRank=['Hohe Karte','Ein Paar','Zwei Paare','Drilling','Strasse','Flus
 
 function instructions(i){
  const g=guides[i];
- return `<div class="introHero"><img src="${art(i)}" alt=""><div><span class="eyebrow">${formats[i]}</span><h3>${esc(topic(i))}</h3></div></div><div class="guide"><b>Spielziel</b><p>${g[0]}</p><b>Ablauf</b><p>${g[1]}</p><section class="goodBox"><b>Richtig gelöst</b><p>${g[2]} ${!protects(i)?'Auch bei richtiger Lösung können Sie den Einsatz verlieren.':i===1?'':'Bei richtiger Lösung ist der Einsatz geschützt.'}</p></section><b>Bei einem Fehler</b><p>${g[3]}</p><small>Der Einsatz wird vorab abgebucht. Im Übungsmodus spielen Sie ohne Chips.</small></div>${i===2?rankDetails():''}`
+ return `<div class="introHero"><img src="${art(i)}" alt=""><div><span class="eyebrow">${formats[i]}</span><h3>${esc(topic(i))}</h3></div></div><div class="guide"><b>Spielziel</b><p>${g[0]}</p><b>Ablauf</b><p>${g[1]}</p><section class="goodBox"><b>Richtig gelöst</b><p>${g[2]}</p></section><b>Bei einem Fehler</b><p>${g[3]}</p><small>Der Einsatz wird vorab abgebucht. Im Übungsmodus spielen Sie ohne Chips.</small></div>${i===2?rankDetails():''}`
 }
 function rule(i){pop(titles[i],instructions(i)+action('Zurück zum Tisch','modal.close()'))}
 function openGame(i){
@@ -75,10 +99,22 @@ function openGame(i){
 function startTable(i){
  if(!cls().open[i])return;
  let old=user().saved[i];go('lobby');
- if(old&&old.version!==4){
+ if(old&&(!old.version||old.version<4)){
    if(i===3){old.bets=old.bet==null?[]:[{key:old.bet,amount:old.stake}];old.denom=old.stake;old.split=false;old.anchor=null}
    if(i===0&&old.bonus?.startsWith('21 erreicht'))old.bonus='21 erreicht';
    old.version=4
+ }
+ if(old&&old.version<5){
+  if(i===1){
+   // One old wager covered one clue. Cancel only a pending debit, keep completed answers.
+   if(old.locked)user().balance+=old.stake;
+   delete user().saved[i];old=null;save();header();
+   toast('Neue Bingokarte mit einem Einsatz für alle fünf Hinweise. Bisherige Antworten bleiben gespeichert.')
+  }else{
+   if(i===5&&old.phase==='revealed'){old.phase='rub';old.result='';old.foil=btoa('\xff'.repeat(600*230/8))}
+   if(i===3){old.split=false;old.anchor=null}
+   old.version=5
+  }
  }
  if(old){
   game=old;game.busy=false;
@@ -94,12 +130,12 @@ function startTable(i){
  if(used.has(group))continue;
  used.add(group);questions.push(q);if(questions.length===(i===1?9:10))break
  }
- game={version:4,i,questions:shuffle(questions),idx:0,score:0,net:0,stake:user().balance>=25?25:0,board:shuffle(questions.map(q=>q.answers[0])),hits:[],lines:0};
+ game={version:5,i,questions:i===1?shuffle(questions.slice(0,5)):shuffle(questions),idx:0,score:0,net:0,stake:user().balance>=25?25:0,board:shuffle(questions.map(q=>q.answers[0])),hits:[],lines:0};
  prepare()
 }
 function prepare(){
  let s=game;
- Object.assign(s,{phase:'bet',bet:null,locked:false,result:'',ok:null,held:[],tries:0,cards:[],bank:[],roll:[3,4],spin:0,reels:[0,1,2],amount:0,best:null,delta:0,ticket:null,used:[],ball:null,bonus:'',won:false,comment:'',busy:false});
+ Object.assign(s,{phase:'bet',bet:null,locked:false,result:'',ok:null,held:[],tries:0,cards:[],bank:[],roll:[3,4],spin:0,reels:[0,1,2],amount:0,best:null,delta:0,ticket:null,foil:null,used:[],bestTicket:null,ball:null,bonus:'',won:false,comment:'',busy:false});
  if(s.i===3){
   s.bets=[];s.anchor=null;s.split=false;
   s.denom=(s.denom??s.stake)<=user().balance?(s.denom??s.stake):user().balance>=10?10:0;
@@ -138,7 +174,8 @@ function commitBet(){
  initTask(s);s.phase='ask';tone(630);header();drawGame();focusTask()
 }
 function focusTask(){
- if(innerWidth<=880&&game.i!==1)document.querySelector('.challenge')?.scrollIntoView({block:'nearest'})
+ if(game.i===1)return focusBoard();
+ if(innerWidth<=880)document.querySelector('.challenge')?.scrollIntoView({block:'nearest'})
 }
 function focusBoard(){if(innerWidth<=880)document.querySelector('.gameSplit')?.scrollIntoView({block:'start'})}
 function drawGame(){
@@ -147,32 +184,33 @@ function drawGame(){
  app.innerHTML=`<div class="page wrap gamePage" style="--accent:${colors[i]}">
  <div class="between ghead"><div class="row"><button class="round backBtn" aria-label="Zur Lobby" onclick="home()">${icon('back')}</button><div><h1 class="display">${titles[i]}</h1><small>${esc(topic(i))}</small></div></div>
  <div class="row">${i===2?rankButton():''}<b>${s.idx+1} / ${s.questions.length}</b><button class="round helpBtn" aria-label="Spielregeln" onclick="rule(${i})">${icon('help')}</button></div></div>
- <div class="meter"><i style="width:${100*(s.idx+Number(done))/s.questions.length}%"></i></div>
+ <div class="meter"><i style="width:${100*(s.idx+Number(done||s.phase==='clue'))/s.questions.length}%"></i></div>
  <section class="gameSplit"><div class="felt g${i}"><div class="tableCaption">${i===1?'Law Vegas':titles[i]+' &nbsp; ♦ &nbsp; Law Vegas'}</div>
  ${renderTable(s)}
  <div class="tableLabel">${s.result||boardLabel(s)}</div></div>
  <div class="panel challenge stack" aria-live="polite">
- <div class="steps">${['Einsatz','Aufgabe','Spiel','Resultat'].map((t,j)=>'<span class="'+((ready?0:s.phase==='ask'?1:done?3:2)===j?'active':'')+'">'+t+'</span>').join('')}</div>
- ${ready?betForm(s):`<div class="between"><span class="row gold">${chip} ${s.stake?'Einsatz '+s.stake:'Ohne Einsatz'}</span><small>${done?'Abgerechnet':'Festgelegt'}</small></div>
- ${s.phase==='ask'?taskView(s,q):done?results(s):playView(s)}`}
+ <div class="steps">${(i===1?['Karte','Hinweis','Auflösung','Resultat']:['Einsatz','Aufgabe','Spiel','Resultat']).map((t,j)=>'<span class="'+((ready?0:s.phase==='ask'?1:done?3:2)===j?'active':'')+'">'+t+'</span>').join('')}</div>
+ ${ready?betForm(s):`<div class="between"><span class="row gold">${chip} ${s.stake?'Einsatz '+s.stake:'Ohne Einsatz'}</span><small>${done?'Abgerechnet':i===1?'Für die ganze Karte':'Festgelegt'}</small></div>
+ ${s.phase==='ask'?taskView(s,q):s.phase==='clue'?bingoFeedback(s):done?results(s):playView(s)}`}
  </div></section>
- <div class="between gameFoot"><small>${s.score} richtig · ${netText(s.net)} Chips in dieser Runde</small><button class="link" onclick="home()">Speichern und zur Lobby</button></div></div>`;
+ <div class="between gameFoot"><button class="link" onclick="home()">Speichern und zur Lobby</button></div></div>`;
  if(i===3)drawRoulette(s);
  if(s.phase==='rub')scratch()
 }
 function boardLabel(s){
- if(s.phase==='bet')return ['Verdeckte Karten','Hinweis nach dem Einsatz','Fünf verdeckte Karten',s.bet===null?'Tipp auf dem Tableau wählen':betName(s),'Drei Walzen','Drei verdeckte Lose','Tipp vor dem Wurf','Gewinn in Einsätzen'][s.i];
+ if(s.phase==='bet')return ['Verdeckte Karten','Ein Einsatz für fünf Hinweise','Fünf verdeckte Karten',s.bet===null?'Tipp auf dem Tableau wählen':betName(s),'Drei Walzen','Drei verdeckte Lose','Tipp vor dem Wurf','Gewinn in Einsätzen'][s.i];
  return ['Die Bank zieht bis 17','Zum Lösen auf ein Feld tippen',s.phase==='play'?'Zum Halten auf Karten tippen':'Die Bank spielt verdeckt',betName(s),'Drei gleiche Symbole gewinnen am meisten','Ein Paar oder drei gleiche Symbole',betName(s),'Nettoergebnis in Einsätzen'][s.i]
 }
 function betName(s){return s.i===6?'Ihr Tipp · '+['2 bis 6','7','8 bis 12'][s.bet]:s.i===3?s.bets.length+' '+(s.bets.length===1?'Tipp':'Tipps')+' · '+s.stake+' Chips':''}
 function betForm(s){
  const i=s.i,needs=i===6;if(i===3)return rouletteForm(s);
+ if(i===1)return bingoForm(s);
  return `<h2>Einsatz festlegen</h2>${stakes()}
  
  ${i===6?'<div class="row">'+['2 bis 6','7','8 bis 12'].map((t,j)=>action(t,'bet('+j+')','btn grow '+(s.bet===j?'on':''))).join('')+'</div>':''}
  ${i===6?'<b>'+(s.bet===null?'Würfelsumme wählen':betName(s))+'</b>':''}
  <div class="perk"><span class="eyebrow">${formats[i]}</span><p>${guides[i][2]}</p></div>
- <small>${s.stake?'Die '+s.stake+' Chips werden beim Start abgebucht. '+(protects(i)?'Bei richtiger Lösung erhalten Sie mindestens den Einsatz zurück.':'Sie können den Einsatz auch bei richtiger Lösung verlieren.')+'':'Sie üben ohne Einsatz und ohne Veränderung Ihres Chipkontos.'}</small>
+ <small>${s.stake?'Die '+s.stake+' Chips werden beim Start abgebucht.':'Sie üben ohne Einsatz.'}</small>
  ${action((s.stake?s.stake+' setzen':'Üben')+' · '+actionNames[i],'commitBet()','cta',needs&&s.bet===null)}`
 }
 function solution(q,i){
@@ -193,7 +231,7 @@ function taskView(s,q){
  case 6:content=`<div class="proposal">${esc(q.answers[s.claim])}</div><p>Stimmt dieser Lösungsvorschlag?</p><div class="row">${action('Richtig','checkClaim(true)','btn grow')}${action('Falsch','checkClaim(false)','btn grow')}</div>`;break;
  case 7:content=`<form onsubmit="event.preventDefault();cite(this)" class="stack"><p>Welche Bestimmung im ZGB passt zu diesem Fall?</p><div class="row"><label class="grow">Artikel<input name="art" placeholder="z. B. 14" maxlength="30" autocomplete="off" required></label>${q.paragraph?'<label class="grow">Absatz<input name="para" inputmode="numeric" placeholder="Nr." maxlength="3" required></label>':''}</div><button class="cta">Fundstelle prüfen</button><a href="https://www.fedlex.admin.ch/eli/cc/24/233_245_233/de" target="_blank" rel="noopener">ZGB bei Fedlex öffnen ↗</a></form>`;break
  }
- return `<span class="eyebrow">${formats[i]}</span><h3>${esc(title)}</h3>${content}${s.review?'':'<div class="perk"><b>Bei richtiger Lösung</b><p>'+advantage[i]+(protects(i)?' · Einsatz geschützt':'')+'</p></div>'}`
+ return `<span class="eyebrow">${formats[i]}</span><h3>${esc(title)}</h3>${content}${s.review?'':'<div class="perk"><b>Bei richtiger Lösung</b><p>'+advantage[i]+'</p></div>'}`
 }
 function matchUI(s){return `<small>Fall antippen, danach einen Begriff zuweisen. Ein bereits verwendeter Begriff wechselt zum neuen Fall.</small>
 <div class="stack pairs">${s.cases.map((q,i)=>action('<i>'+(i+1)+'</i><span>'+esc(q.q)+'<b>'+esc(s.labels[s.mapping[i]]||'Begriff zuweisen')+'</b></span>','selectCase('+i+')','pair '+(s.activeCase===i?'selectedCase':''))).join('')}</div>
@@ -233,7 +271,7 @@ function cite(f){
  let q=game.questions[game.idx],a=f.art.value.toLowerCase().replace(/zgb|artikel|art\.?|\s/g,''),p=f.para?.value.trim()||'';
  solve(a===q.article&&(!q.paragraph||p===q.paragraph),'Art. '+a+(p?' Abs. '+p:'')+' ZGB')
 }
-function markBingo(n){const s=game;if(s.phase!=='ask'||s.hits.includes(n))return;
+function markBingo(n){const s=game;if(s.i!==1||s.phase!=='ask'||s.hits.includes(n)||!s.board[n])return;
  if(s.board[n]===s.questions[s.idx].answers[0])s.hits.push(n);
  solve(s.board[n]===s.questions[s.idx].answers[0],s.board[n])
 }
@@ -253,9 +291,14 @@ function solve(ok,given){
  tone(ok?830:175,.18);
  if(s.review){save();return reviewResult()}
  if(i===1){
-  const count=bingoLines.filter(line=>line.every(k=>s.hits.includes(k))).length;
-  let extra=count-s.lines;s.lines=count;
-  return settle(ok?extra:-1,extra?'Bingo! '+extra+' neue '+(extra===1?'Linie':'Linien'):ok?'Feld markiert':'Feld bleibt offen')
+  s.lines=completeLines(s).length;
+  if(s.idx+1===s.questions.length){
+   return settle(s.lines||-1,s.lines?'Bingo! '+(s.lines===1?'Eine Linie':'Zwei Linien'):'Keine vollständige Linie')
+  }
+  s.phase='clue';
+  s.result=ok?'Feld markiert':'Feld bleibt frei';
+  drawGame();if(innerWidth<=880)document.querySelector('.bingoNext')?.scrollIntoView({block:'nearest'});
+  return
  }
  s.limit=ok?2:1;
  s.bonus=ok?advantage[i]:['Keine Vorschau','','Ein Kartentausch','Ein Dreh','Ein Dreh','Ein Los','Ein Wurf','Ein Dreh'][i];
@@ -267,13 +310,13 @@ function explanation(s){
  const q=s.questions[s.idx];return `<p>${esc(q.q)}${s.i===6?' · '+esc(q.answers[s.claim]):''}</p>${s.ok?'':'<p>Ihre Antwort · '+esc(s.given)+'</p>'}<b>Lösung · ${esc(s.right)}</b><p>${esc(q.why)}</p>`
 }
 function knowledge(s,open=false){
- return `<div class="feedback ${s.ok?'yes':'no'}"><strong>${s.ok?'Richtig gelöst':s.i===2?s.given:'Leider falsch'}${s.bonus?' · '+esc(s.bonus):''}</strong>${s.ok&&protects(s.i)&&s.i!==1&&s.phase!=='done'?'<p>Ihr Einsatz ist geschützt.</p>':''}
+ return `<div class="feedback ${s.ok?'yes':'no'}"><strong>${s.ok?'Richtig gelöst':s.i===2?s.given:'Leider falsch'}${s.bonus?' · '+esc(s.bonus):''}</strong>
  <details ${open?'open':''}><summary>Lösung und Begründung</summary>${explanation(s)}</details></div>`
 }
 function settle(mult,result,net=mult*game.stake){
  const s=game;if(!s.locked)return;
  s.locked=false;s.phase='done';s.won=mult>0;s.result=result;
- s.protected=protects(s.i)&&s.ok&&net<0;s.amount=s.protected?0:net;s.net+=s.amount;
+ s.amount=net;s.net+=s.amount;
  user().balance+=s.stake+s.amount;header();tone(s.amount>0?910:370,.16);drawGame();
  const receiptEl=document.querySelector('.receipt');
  if(receiptEl)receiptEl.scrollIntoView({block:'nearest',behavior:'instant'});
@@ -303,12 +346,17 @@ function playView(s){
  buttons=roulettePreview(s)+action(s.tries?'Nochmals kostenlos drehen':'Kugel starten','spinRoulette()');break;
  case 4:header=s.tries?'Freidreh':'Walzen starten';text=s.tries?'Halten Sie durch Antippen bis zu zwei Walzen. Das bessere Ergebnis zählt.':'Zwei gleiche Symbole bringen einen Einsatz Gewinn, drei gleiche drei Einsätze.';
  buttons=action(s.tries?'Freidreh nutzen':'Drehen','slots()')+(s.tries?action('Ergebnis behalten','payReels()','btn'):'');break;
- case 5:if(s.phase==='revealed'){
-  header=symbolName(s.reels);text='Ihr Los bleibt offen, bis Sie es schliessen.';
-  buttons=action('Los schliessen','closeTicket()');break
- }
- header=s.phase==='rub'?'Los freirubbeln':s.tries?'Ein zweites Los wählen':'Wählen Sie ein Los';text=s.phase==='rub'?'Streichen Sie mit Finger oder Maus über die silberne Fläche.':'Tippen Sie links auf ein verfügbares Los.'.replace('links ','');
- buttons=s.phase==='rub'?action('Ganz aufdecken','uncover()','btn'):s.tries?action('Erstes Los werten','payReels()','btn'):'';break;
+ case 5:
+  if(s.phase==='rub'){
+   header='Los freirubbeln';text='Rubbeln Sie mit dem Finger oder der Maus. Schliessen Sie das Los mit dem X, um das Ergebnis zu sehen.';
+  }else if(s.tries){
+   header=symbolScore(s.best)>0?'Erstes Los gewonnen':'Erstes Los ohne Gewinn';
+   text='Sie können ein zweites Los öffnen. Das bessere der beiden Lose zählt.';
+   buttons=action('Erstes Los werten','payReels()','btn')
+  }else{
+   header='Wählen Sie ein Los';text='Tippen Sie auf eines der drei Lose.'
+  }
+  break;
  case 6:header=betName(s);text=s.tries?'Wählen Sie einen Würfel zum erneuten Werfen. Der andere bleibt liegen.':'Treffen Sie Ihren Tipp mit der Summe aus beiden Würfeln.';
  buttons=s.tries?'<div class="row">'+action('Links neu werfen','rollDice(0)','btn grow')+action('Rechts neu werfen','rollDice(1)','btn grow')+'</div>':action('Würfeln','rollDice()');break;
  case 7:header=s.tries?'Bonusrunde':'Glücksrad drehen';text=s.tries?'Erster Dreh · '+netText(s.best)+' Einsätze. Das bessere Feld bleibt.':'Das Feld unter dem goldenen Zeiger bestimmt die Änderung Ihres Einsatzes.';
@@ -388,13 +436,10 @@ function evalReels(){
  drawGame();focusBoard()
 }
 function payReels(){if(game.i===5)game.ticket=game.bestTicket;game.reels=game.best.slice();settle(symbolScore(game.reels),symbolName(game.reels))}
-function ticket(n){const s=game;if(s.phase!=='play'||s.used.includes(n))return;s.ticket=n;s.used.push(n);s.phase='rub';s.reels=seq(3).map(()=>rand(5));drawGame();focusBoard()}
-function uncover(){if(game?.phase==='rub'){
- game.phase='revealed';game.result=symbolName(game.reels);drawGame()
-}}
+function ticket(n){const s=game;if(s.i!==5||s.phase!=='play'||s.used.includes(n)||!themes[n])return;s.ticket=n;s.result='';s.foil=null;s.used.push(n);s.phase='rub';s.reels=seq(3).map(()=>rand(5));drawGame();focusBoard()}
 function closeTicket(){
- if(game?.phase!=='revealed')return;
- game.result='';evalReels()
+ if(game?.i!==5||game.phase!=='rub')return;
+ game.result='';game.foil=null;evalReels()
 }
 function nextTask(){
  const s=game;if(s.phase!=='done')return;
@@ -402,7 +447,7 @@ function nextTask(){
  const u=user();u.rounds[s.i]++;delete u.saved[s.i];save();game=null;
  app.innerHTML=`<div class="wrap page"><section class="panel stack summary"><img class="cover" src="${art(s.i)}" alt=""><h1>${titles[s.i]} abgeschlossen</h1><h2>${s.score} von ${s.questions.length} ${s.i===2?'Zuordnungen vollständig ':''}richtig</h2>
  <div class="meter"><i style="width:${100*s.score/s.questions.length}%"></i></div>
- <p>${netText(s.net)} Chips · Kontostand ${fmt(u.balance)}${s.i===1?' · '+s.lines+' Bingolinien':''}</p>
+ <p>${netText(s.net)} Chips · Kontostand ${fmt(u.balance)}${s.i===1?' · '+s.lines+(s.lines===1?' Bingolinie':' Bingolinien'):''}</p>
  ${action('Weitere Runde','openGame('+s.i+')')}${mistakes(u,s.i).length?action('Fehler üben','review('+s.i+')','btn'):''}${action('Zur Lobby','home()','btn')}</section></div>`;window.scrollTo(0,0)
 }
 function review(i){

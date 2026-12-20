@@ -87,10 +87,32 @@ const rouletteGroups={
 };
 // The same lines are used for awarding chips and marking the ticket.
 const bingoLines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const completeLines=s=>bingoLines.filter(line=>line.every(n=>s.hits.includes(n)));
+function bingoForm(s){
+ const label=n=>s.stake?fmt(n*s.stake)+' Chips':n===2?'Doppelter Einsatz':'Dreifacher Einsatz';
+ return `<h2>Ein Einsatz pro Karte</h2>
+ <p>Sie erhalten fünf Hinweise. Markieren Sie die passenden Begriffe und bilden Sie vollständige Linien.</p>
+ ${stakes()}
+ <div class="bingoPays"><b>Auszahlung nach fünf Hinweisen</b>
+ <div>Eine Linie <strong>${label(2)}</strong></div>
+ <div>Zwei Linien <strong>${label(3)}</strong></div>
+ <small>Die Auszahlung enthält den Einsatz. Ohne Linie gibt es keine Auszahlung.</small></div>
+ ${action(s.stake?'Karte für '+s.stake+' Chips spielen':'Ohne Einsatz üben','commitBet()')}`
+}
+function bingoFeedback(s){
+ return knowledge(s,!s.ok)+`<h2>${s.lines?'Bingo! Eine Linie':'Hinweis '+(s.idx+1)+' von '+s.questions.length}</h2>
+ <p>${s.ok?'Das Feld «'+esc(s.right)+'» ist markiert.':'Das Feld «'+esc(s.right)+'» bleibt frei.'}</p>
+ ${action('Nächster Hinweis '+icon('next',18),'nextClue()','cta bingoNext')}`
+}
+function nextClue(){
+ const s=game;
+ if(s?.i!==1||s.phase!=='clue'||!s.locked||s.idx+1>=s.questions.length)return;
+ s.idx++;s.phase='ask';s.result='';s.ok=null;s.given=s.right='';initTask(s);drawGame();focusBoard()
+}
 function bingoBoard(s){
- const q=s.questions[s.idx],lines=bingoLines.filter(line=>line.every(n=>s.hits.includes(n)));
+ const q=s.questions[s.idx],lines=completeLines(s),feedback=s.phase==='clue'||s.phase==='done';
  const tiles=s.board.map((v,k)=>{
-  const hit=s.hits.includes(k),last=s.phase==='done'&&q.answers[0]===v,wrong=s.phase==='done'&&!s.ok&&s.given===v,won=lines.some(line=>line.includes(k));
+  const hit=s.hits.includes(k),last=feedback&&q.answers[0]===v,wrong=feedback&&!s.ok&&s.given===v,won=lines.some(line=>line.includes(k));
   const marker=hit?(won?'★':'✓'):last?'✓':wrong?'×':String(k+1).padStart(2,'0');
   return action('<i aria-hidden="true">'+marker+'</i><span>'+hyphen(v)+'</span>','markBingo('+k+')',
    (hit?'hit':last?'correct':wrong?'miss':'')+(won?' lineHit':'')+(last&&hit?' fresh':''),s.phase!=='ask'||hit)
@@ -108,10 +130,13 @@ function ticketLabel(n){
  return `<div class="medal"><span>${themes[n][1]}</span></div><b class="themeName">${themes[n][0]}</b>`
 }
 function ticketTable(s){
- if(s.phase==='rub'||s.phase==='revealed'||s.phase==='done'){
+ if(s.phase==='done'){
+  return `<div class="ticketSummary"><span class="eyebrow">${themes[s.ticket][0]} · Los 0${s.ticket+1}</span>${reels(s)}<strong>${symbolScore(s.reels)>0?'Gewinn':'Kein Gewinn'}</strong></div>`
+ }
+ if(s.phase==='rub'){
   const n=s.ticket;
-  return `<section class="scratchTicket skin${n}"><div class="ticketTop">${ticketLabel(n)}<small>LOS 0${n+1}</small></div>
-  <div class="scratchInner">${reels(s)}${s.phase==='rub'?'<canvas aria-label="Los freirubbeln" id="scratch" width="600" height="230"></canvas>':''}</div>
+  return `<section class="scratchTicket skin${n}"><div class="ticketTop">${ticketLabel(n)}<button class="closeLot" aria-label="Los schliessen" title="Los schliessen" onclick="closeTicket()">${icon('x',23)}</button></div>
+  <div class="scratchInner"><div aria-hidden="true">${reels(s)}</div><canvas aria-label="Los freirubbeln" id="scratch" width="600" height="230"></canvas></div>
   <div class="serial"><span>LAW VEGAS</span><i></i><span>LV 0${n+1} · ${String(s.idx+1).padStart(2,'0')}</span></div></section>`
  }
  const items=themes.map(([label],n)=>{
@@ -136,12 +161,12 @@ function paintFoil(ctx){
 // Net changes are shown separately from the return of the stake.
 function receipt(s){
  const win=s.amount>0,loss=s.amount<0,practice=!s.stake,back=s.stake+s.amount;
- const type=practice?'practice':win?'gain':loss?'loss':s.protected?'safe':'push';
- const title=practice?(s.won?'Gewonnen · Übung':'Übungsrunde'):win?'Gewonnen':loss?'Verloren':s.protected?'Einsatz geschützt':s.i===1?'Feld markiert':s.i===3?'Ausgeglichen':s.i===7?'Einsatz zurück':'Unentschieden';
+ const type=practice?'practice':win?'gain':loss?'loss':'push';
+ const title=practice?(s.won?'Gewonnen · Übung':'Übungsrunde'):win?'Gewonnen':loss?'Verloren':s.i===3?'Ausgeglichen':s.i===7?'Einsatz zurück':'Unentschieden';
  const change=practice?'Ohne Einsatz':(win?'+':loss?'−':'')+fmt(Math.abs(s.amount))+' Chips';
- const message=practice?'Das Guthaben bleibt gleich.':win?'Auszahlung inklusive Einsatz · '+fmt(back)+' Chips':loss?(back?'Auszahlung · '+fmt(back)+' von '+fmt(s.stake)+' Chips':'Der Einsatz von '+fmt(s.stake)+' Chips ist verloren.'):s.protected?'Richtig gelöst. Sie erhalten '+fmt(back)+' Chips zurück.':'Sie erhalten '+fmt(back)+' Chips zurück.';
+ const message=practice?'Das Guthaben bleibt gleich.':win?'Auszahlung inklusive Einsatz · '+fmt(back)+' Chips':loss?(back?'Auszahlung · '+fmt(back)+' von '+fmt(s.stake)+' Chips':'Der Einsatz von '+fmt(s.stake)+' Chips ist verloren.'):'Sie erhalten '+fmt(back)+' Chips zurück.';
  const emblem=win?'<div class="chipPile" aria-hidden="true">'+seq(3).map(j=>'<div>'+seq([3,6,2][j]).map(k=>'<i class="prizeChip" style="--level:'+k+'">★</i>').join('')+'</div>').join('')+'</div>':
-  '<i aria-hidden="true" class="outcomeMark">'+(s.protected?'✓':loss?'×':practice?'§':'=')+'</i>';
+  '<i aria-hidden="true" class="outcomeMark">'+(loss?'×':practice?'§':'=')+'</i>';
  return `<section class="receipt ${type}" role="status"><div class="prize"><div><span class="prizeTitle">${title}</span><strong>${change}</strong></div>${emblem}</div>
  <div class="receiptBottom"><b>${s.result}</b><small>${message}</small>
  <div class="credit"><span>Guthaben</span><b>${chip}<span id="paidBalance">${fmt(user().balance)}</span></b></div></div></section>`
@@ -208,25 +233,41 @@ function exchangeMotion(s,incoming){
  return 400+count*62+(count-1)*107+930
 }
 
-// Inside bets consist of one pocket, or two pockets sharing an edge.
-const splitKeys=[];
-for(let n=1;n<=36;n++){
- if(n<=3)splitKeys.push('0/'+n);
- if(n%3!==0)splitKeys.push(n+'/'+(n+1));
- if(n<=33)splitKeys.push(n+'/'+(n+3))
+// Positions use the 13 columns (including zero) and three rows of the felt.
+const insideBets=new Map();
+function inside(numbers,x,y,shape,kind){
+ const key=numbers.join('/');
+ const name=kind+' '+numbers.join(' / ');
+ insideBets.set(key,{key,numbers,x,y,shape,kind,name,pay:36/numbers.length-1})
 }
-const isSplit=key=>typeof key==='string'&&splitKeys.includes(key);
+for(let n=1;n<=36;n++){
+ const x=Math.ceil(n/3)+.5,y=2.5-(n-1)%3;
+ if(n<=3)inside([0,n],1,y,'vertical','Split');
+ if(n%3!==0)inside([n,n+1],x,y-.5,'horizontal','Split');
+ if(n<=33)inside([n,n+3],x+.5,y,'vertical','Split');
+ if(n<=33&&n%3!==0)inside([n,n+1,n+3,n+4],x+.5,y-.5,'corner','Carré');
+ if(n%3===1){
+  inside([n,n+1,n+2],x,3,'street','Dreierreihe');
+  if(n<=31)inside(seq(6).map(k=>n+k),x+.5,3,'six','Sechserreihe')
+ }
+}
+inside([0,1,2],1,2,'trio','Trio');
+inside([0,2,3],1,1,'trio','Trio');
+inside([0,1,2,3],1,3,'corner','Erste vier');
+for(const col of [1,2,3]){
+ rouletteGroups['col'+col]={name:'Kolonne '+col,wins:n=>(n-col)%3===0}
+}
+const isSplit=key=>insideBets.get(key)?.numbers.length===2;
 function rouletteBet(key){
  if(Number.isInteger(key)&&key>=0&&key<=36)return {name:'Zahl '+key,pay:35};
- if(isSplit(key))return {name:'Split '+key.replace('/',' / '),pay:17};
- const group=rouletteGroups[key];
- if(!group||!Object.hasOwn(rouletteGroups,key))return null;
+ if(insideBets.has(key))return insideBets.get(key);
+ if(typeof key!=='string'||!Object.hasOwn(rouletteGroups,key))return null;
  const dozen=['first','second','third'].includes(key);
- return {name:(dozen?'Dutzend ':'')+group.name,pay:dozen?2:1}
+ return {name:(dozen?'Dutzend ':'')+rouletteGroups[key].name,pay:dozen||key.startsWith('col')?2:1}
 }
 function winsBet(key,n){
  if(typeof key==='number')return key===n;
- if(isSplit(key))return key.split('/').map(Number).includes(n);
+ if(insideBets.has(key))return insideBets.get(key).numbers.includes(n);
  return n!==0&&rouletteGroups[key].wins(n)
 }
 const betTotal=bets=>bets.reduce((sum,b)=>sum+b.amount,0);
@@ -266,30 +307,60 @@ function rouletteBoard(s){
  const entry=s.phase==='bet',disabled=entry?'':'disabled';
  const cells=[0,...[3,2,1].flatMap(d=>seq(12).map(i=>3*i+d))].map(n=>{
   const cls=(n===0?'zero':red(n)?'redNum':'darkNum')+(s.bets.some(b=>winsBet(b.key,n))?' inBet':'')+(s.ball===n?' landedNum':'')+(s.anchor===n?' selected':'');
-  return `<button class="pocket ${cls}" onclick="bet(${n})" aria-label="Zahl ${n}" ${disabled}>${n}${chipAt(s,n)}</button>`
+  return `<button class="pocket ${cls}" data-n="${n}" onclick="bet(${n})" aria-label="Zahl ${n}" ${disabled}>${n}${chipAt(s,n)}</button>`
  }).join('');
- const splits=splitKeys.map(key=>{
-  const [a,b]=key.split('/').map(Number),horizontal=b-a===3||!a;
-  let col=!a?1:Math.ceil(a/3)+(horizontal?1:.5),row=2.5-((a||b)-1)%3-(horizontal?0:.5);
-  const token=chipAt(s,key);
+ const junctions=[...insideBets.values()].map(({key,x,y,shape,name,numbers})=>{
+  const token=chipAt(s,key),label=numbers.length===2?'Split '+numbers.join(' und '):name;
   if((!entry||s.split)&&!token)return '';
-  return `<button class="borderBet ${horizontal?'vertical':'horizontal'}" title="Split ${a} / ${b}" aria-label="Split ${a} und ${b}" style="left:${100*col/13}%;top:${100*row/3}%" onclick="bet('${key}')" ${disabled}>${token}</button>`
+  return `<button class="borderBet ${shape}" title="${name}" aria-label="${label}" style="left:${100*x/13}%;top:${100*y/3}%" onclick="bet('${key}')" onpointerenter="previewNumbers('${key}')" onpointerleave="previewNumbers()" onfocus="previewNumbers('${key}')" onblur="previewNumbers()" ${disabled}>${token}</button>`
  }).join('');
- const groups=Object.entries(rouletteGroups).map(([key,obj],j)=>{
+ const groups=Object.entries(rouletteGroups).filter(([key])=>!key.startsWith('col')).map(([key,obj],j)=>{
   const label=j<3?'<small>'+(j+1)+'. Dutzend</small>':'';
   const cls=j<3?'dozen':key==='r'?'redNum':key==='b'?'darkNum':'';
   return `<button aria-pressed="${s.bets.some(b=>b.key===key)}" class="${cls}" onclick="bet('${key}')" ${disabled}>${label}${obj.name}${chipAt(s,key)}</button>`
  }).join('');
- return `${entry?rouletteTray(s):''}<div class="layout37">${cells}${splits}</div><div class="groupBets">${groups}</div>`
+ const columns=[3,2,1].map(j=>{
+  const key='col'+j,name='Kolonne '+j;
+  return `<button aria-label="${name}" title="${name}" aria-pressed="${s.bets.some(b=>b.key===key)}" onclick="bet('${key}')" onpointerenter="previewNumbers('${key}')" onpointerleave="previewNumbers()" ${disabled}>K${j}${chipAt(s,key)}</button>`
+ }).join('');
+ return `${entry?rouletteTray(s):''}<div class="rouletteGrid"><div class="layout37">${cells}${junctions}</div><div class="columns">${columns}</div></div><div class="groupBets">${groups}</div>`
+}
+function previewNumbers(key){
+ const hint=$('tipHint');if(!hint||game?.split)return;
+ hint.textContent=key?rouletteBet(key).name:hint.dataset.hint;
+ document.querySelectorAll('.layout37 .pocket').forEach(el=>el.classList.toggle('aim',key!==undefined&&winsBet(key,Number(el.dataset.n))))
 }
 function rouletteTray(s){
  const picker=stakes().replace('Einsatz</span>','Chip</span>');
- return `<div class="chipTray">${picker}<button class="pairMode" aria-pressed="${s.split}" onclick="changeMode()">Zahlenpaar ${s.split?'✓':'+'}</button></div>
- <small class="splitTip">${s.split?(s.anchor==null?'Erste Zahl des Paars antippen':'Jetzt eine Nachbarzahl von '+s.anchor+' wählen'):'Chip wählen, dann auf eine Zahl, Linie oder Gruppe tippen.'}</small>`
+ const hint=s.split?(s.anchor==null?'Erste Zahl des Paars antippen':'Jetzt eine Nachbarzahl von '+s.anchor+' wählen'):'Kante für zwei Zahlen, Kreuzung für vier.';
+ return `<div class="chipTray">${picker}<div class="betModes"><button class="pairMode" aria-pressed="${s.split}" onclick="changeMode()">Zahlenpaar ${s.split?'✓':'+'}</button>
+ <button class="pairMode pickInside" onclick="chooseCombination()">Kombinationen ${icon('down',15)}</button></div></div>
+ <small class="splitTip" id="tipHint" data-hint="${hint}">${hint}</small>`
+}
+function chooseCombination(count=4){
+ const s=game;if(s?.i!==3||s.phase!=='bet')return;
+ const tabs=[[4,'Vierer'],[2,'Paare'],[3,'Dreier'],[6,'Sechser'],[12,'Kolonnen']];
+ const list=count===12?[1,2,3].map(j=>({key:'col'+j,name:'Kolonne '+j,numbers:seq(12).map(n=>3*n+j)})):[...insideBets.values()].filter(b=>b.numbers.length===count).sort((a,b)=>a.numbers[0]-b.numbers[0]);
+ const rows=list.map(({key,name,numbers})=>{
+  const selected=s.bets.find(b=>b.key===key);
+  let nums=numbers;
+  if(count===4&&numbers[0]!==0)nums=[numbers[1],numbers[3],numbers[0],numbers[2]];
+  if(count===6)nums=[numbers[2],numbers[5],numbers[1],numbers[4],numbers[0],numbers[3]];
+  const content=nums.map(n=>'<span class="'+(n===0?'zero':red(n)?'redNum':'darkNum')+'">'+n+'</span>').join('');
+  return `<button class="comboPick" aria-label="${name}" aria-pressed="${!!selected}" onclick="applyCombination('${key}')"><span class="comboNums">${content}</span>${selected?'<strong>✓ '+(selected.amount||'Üben')+'</strong>':''}</button>`
+ }).join('');
+ pop('Kombinationen',`<p>${s.denom?s.denom+' Chips':'Übungsmodus'} · ${s.bets.length} von 3 Tipps gesetzt</p>
+ <div class="comboTabs">${tabs.map(([k,t])=>'<button aria-pressed="'+(count===k)+'" onclick="chooseCombination('+k+')">'+t+'</button>').join('')}</div>
+ <div class="comboList set${count}">${rows}</div>`);
+ modal.scrollTop=0
+}
+function applyCombination(key){
+ if(game?.phase!=='bet'||game.i!==3)return;
+ game.split=false;game.anchor=null;modal.close();putChip(key)
 }
 function roulettePreview(s){
  const entry=s.phase==='bet',final=s.phase==='done';
- if(!s.bets.length)return '<div class="tipStats">Wählen Sie einen Chip und setzen Sie ihn auf dem Tableau. Für einen Split tippen Sie auf die gemeinsame Kante oder auf «Zahlenpaar».</div>';
+ if(!s.bets.length)return '<div class="tipStats">Wählen Sie den Chipwert und tippen Sie auf das Spielfeld. Über «Kombinationen» können Sie sich alle Zahlenpaare, Dreier, Vierer, Sechser und Kolonnen anzeigen lassen.</div>';
  const lines=s.bets.map((b,i)=>{
   const opt=rouletteBet(b.key),hit=final&&winsBet(b.key,s.ball);
   return `<div class="placedRow"><b>${opt.name}</b><span>${b.amount?b.amount+' Chips':'Üben'}${final?' · '+(hit?'Treffer':'Daneben'):''}</span>${entry?action('×','putChip(game.bets['+i+'].key,true)','erase'):''}</div>`

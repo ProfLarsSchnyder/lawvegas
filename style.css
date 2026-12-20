@@ -431,7 +431,6 @@ dialog:has(.rankGuide){width:min(94vw,620px)}
 .receipt{--tint:#a8c7ff;--wash:#283365;background:linear-gradient(112deg,var(--wash),#101127 90%);border-radius:18px;overflow:hidden;border:1px solid color-mix(in srgb,var(--tint) 62%,transparent);scroll-margin-block:26px}
 .receipt.gain{--tint:#6affc1;--wash:#03503d;border-color:#ffda839e;box-shadow:0 0 26px #0ae5a11a}
 .receipt.loss{--tint:#ff8b9e;--wash:#5d1934}
-.receipt.safe{--tint:#6fecff;--wash:#094a59}
 .prize{display:flex;justify-content:space-between;align-items:center;gap:8px;position:relative;isolation:isolate;padding:15px 18px 13px;text-align:left}
 .gain .prize:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 83% 54%,#ffcb4330,transparent 48%),repeating-conic-gradient(from 3deg at 82% 70%,#fff3c009 0deg 9deg,transparent 9deg 19deg);mask-image:linear-gradient(90deg,transparent,#000)}
 .prizeTitle{display:block;font-size:13px;letter-spacing:.105em;font-weight:700;color:var(--tint);text-transform:uppercase}
@@ -499,3 +498,67 @@ dialog:has(.rankGuide){width:min(94vw,620px)}
 @media(max-width:500px){.betDisc{width:21px;font-size:9px}.g3 .pocket{font-size:12px}.chipTray{gap:6px}.chipTray .stake{gap:9px}.chipTray .pairMode{font-size:11px;padding:7px}.g3 .wheelMount{width:min(68%,246px)}}
 @media(max-width:365px){.chipTray .stake{gap:7px}.chipTray .jet{width:30px;height:30px;font-size:10px}.chipTray .pairMode{font-size:10px}.placedRow{font-size:12px}}
 
+
+/* One card per stake */
+.gameFoot{justify-content:flex-end}
+.bingoPays{border:1px solid #cd92ff55;background:linear-gradient(118deg,#38205277,#27193744);padding:15px 16px;border-radius:16px;display:grid;gap:12px}
+.bingoPays div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #ffffff18;padding-bottom:9px}
+.bingoPays strong{color:#ffe2a0}
+.bingoNext{scroll-margin-bottom:20px}
+
+/* The ticket is scored only after the player closes it. */
+.closeLot{display:grid;place-items:center;min-width:40px;height:40px;margin-left:auto;color:white;box-shadow:0 1px 3px #0005,inset 0 0 0 1px #fff7;border-radius:100%;background:#190d3b9e}
+.closeLot:hover,.closeLot:focus-visible{background:#4b184e;outline:2px solid #ffdc79}
+.g5 .scratchInner canvas{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ticketSummary{display:grid;width:85%;gap:20px;justify-items:center;text-align:center}
+.ticketSummary .reels{width:100%;border-radius:18px;overflow:hidden;outline:2px solid #ffdb84}
+.ticketSummary strong{font:700 clamp(24px,7.4cqw,42px)/1 Bar;text-transform:uppercase;color:#ffe8a9}
+
+/* Inside bets live on the actual junctions, plus a larger touch layout. */
+.betModes{display:flex;align-items:center;gap:6px}
+.pickInside{display:flex;gap:5px}
+.g3 .rouletteGrid{width:98%;display:grid;grid-template-columns:minmax(0,13fr) minmax(26px,1fr);align-items:stretch;margin-bottom:13px;gap:1px}
+.g3 .rouletteGrid .layout37{width:100%;z-index:2}
+.columns{display:grid;grid-template-rows:repeat(3,1fr);gap:1px;background:#e8cd8e;border:1px solid #e8cd8e}
+.columns button{background:#073529;color:#ffe6a4;position:relative;font-size:12px;font-weight:700}
+.columns button:disabled{opacity:1}
+.columns button[aria-pressed=true],.columns button:hover{background:#82551a}
+.g3 .rouletteGrid .pocket.aim{box-shadow:inset 0 0 0 2px #fff5ad;background:#99620e;color:white}
+.borderBet.corner,.borderBet.trio,.borderBet.six{width:2.9%;height:13%;z-index:3}
+.borderBet.street{width:4.8%;height:14%}
+.borderBet:is(.corner,.trio,.six,.street):not(:has(.betDisc)):after{border:1px solid #ffeab6;width:5px;height:5px;background:#806032;border-radius:1px;transform:rotate(45deg)}
+.borderBet:is(.six,.street):not(:has(.betDisc)):after{width:4px;height:4px;border-radius:50%;background:#ffeab6}
+.borderBet:not(:disabled):hover,.borderBet:focus-visible{z-index:5;box-shadow:0 0 0 2px #fff2ab}
+.borderBet:has(.betDisc){z-index:4}
+.placedRow{display:flex;gap:8px;line-height:1.35}
+.placedRow b{min-width:0;overflow-wrap:anywhere}
+.placedRow span,.placedRow .erase{flex:none}
+.comboTabs{display:flex;gap:4px;flex-wrap:wrap;margin:14px 0}
+.comboTabs button{flex:1;font-size:14px;padding:10px 7px;background:#ffffff0b;border:1px solid #ffffff24;border-radius:11px;font-weight:700}
+.comboTabs button[aria-pressed=true]{background:#ffe1a2;color:#3e290a}
+.comboList{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:9px;padding:12px;background:radial-gradient(ellipse at top,#106052,#073328);border-radius:16px;border:1px solid #ffdb8b6b}
+.comboPick{width:100%;display:flex;align-items:center;flex-direction:column;justify-content:center;gap:5px;border-radius:8px;color:#ffedaf;padding:5px;background:#021b1c52;border:1px solid #ffd88461;min-height:48px}
+.comboPick:hover,.comboPick:focus-visible,.comboPick[aria-pressed=true]{background:#996515;box-shadow:0 0 0 2px #ffdf8d}
+.comboNums{display:grid;width:100%;gap:1px;grid-template-columns:repeat(2,1fr);background:#f2d18c;border:1px solid #f2d18c;border-radius:5px;overflow:hidden}
+.comboNums span{font:bold 15px/1.8 Georgia;color:white}
+.comboList.set3 .comboNums{grid-template-columns:repeat(3,1fr)}
+.comboList.set12{grid-template-columns:1fr}
+.comboList.set12 .comboNums{grid-template-columns:repeat(6,1fr)}
+.comboPick strong{font-size:12px}
+@media(max-width:540px){
+ .chipTray .pairMode{font-size:12px}
+ .g3 .rouletteGrid{margin-bottom:9px}
+ .columns button{font-size:10px}
+ .comboList{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px}
+ .comboList.set3{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .comboTabs button{font-size:12px;padding:9px 4px}
+ .comboNums span{font-size:14px}
+ .borderBet:is(.corner,.trio,.six,.street):not(:has(.betDisc)):after{width:3px;height:3px}
+ .chipTray .stake{flex-basis:100%}
+ .closeLot{min-width:36px;height:36px}
+}
+.comboNums .zero{grid-row:auto}
+.comboList.set12 .comboPick{position:relative;padding-left:42px}
+.comboList.set12 .comboPick::before{position:absolute;inset:0 auto 0 0;display:grid;place-items:center;width:42px;color:#ffe8ae;font-weight:bold;font-size:14px;content:"K1"}
+.comboList.set12 .comboPick:nth-child(2)::before{content:"K2"}
+.comboList.set12 .comboPick:nth-child(3)::before{content:"K3"}
