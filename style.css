@@ -456,3 +456,46 @@ dialog:has(.rankGuide){width:min(94vw,620px)}
 @media(max-width:520px){.prize{padding:13px}.prizeTitle{font-size:12px}.chipPile{transform:scale(.78);width:83px;height:58px;transform-origin:center}.prize strong{font-size:clamp(26px,8vw,37px)}.receiptBottom{padding:10px 13px 12px}}
 @media(max-width:365px){.chipPile{width:70px;transform:scale(.65);transform-origin:left}.outcomeMark{width:34px;height:34px;font-size:26px}}
 
+
+/* Draw, deal and place bets */
+.volumeBox{width:200px;gap:6px}.volumeBox button{justify-content:space-between;font-size:13px;padding:7px 0}
+.duel,.duel .mine button{position:relative}
+.duel .shoe{position:absolute;top:36%;right:3%;width:9cqw;transform:rotate(12deg);filter:drop-shadow(-3px 3px 0 #dab777) drop-shadow(-1px 2px 0 #bf9044)}
+.duel .shoe .playing{font-size:3.2cqw;width:100%;border-width:2px}
+.tradeCard{position:absolute;perspective:390px;top:0;left:0;right:0;aspect-ratio:.69;z-index:2;pointer-events:none}
+.duel .tradeCard .playing{position:absolute;inset:0;backface-visibility:hidden;animation:none}
+.exchanging .mine .kept{filter:drop-shadow(0 0 8px #ffcf4688)}
+.g2 .mine .playing{animation:none}
+.g3 .layout37{position:relative;isolation:isolate;overflow:visible;border-radius:1px}
+.g3 .wheelMount{width:min(80%,334px,37vh)}
+.gameSplit .g3{gap:9px;padding-top:14px}
+.chipTray{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;width:100%}
+.chipTray .stake{margin:0;gap:12px;justify-content:center}
+.chipTray .jet{width:36px;height:36px;font-size:12px}
+.chipTray .small{display:none}
+.chipTray .pairMode{font-weight:700;border:1px solid #ffdfa866;background:#103c31;padding:8px 11px;border-radius:10px;font-size:13px}
+.pairMode[aria-pressed=true]{background:#ffe094;color:#2a1600}
+.splitTip{font-size:12px;color:#fff4d2;max-width:94%}
+.g3 .groupBets{margin-top:-2px}
+.groupBets button{position:relative}
+.layout37 .pocket{font-size:14px;min-height:36px}
+.layout37 .pocket.selected{color:white;background:#9b6002;outline:3px solid #ffcf34}
+.borderBet{position:absolute;z-index:2;transform:translate(-50%,-50%);border-radius:4px}
+.borderBet:disabled{opacity:1}
+.borderBet.vertical{height:19%;width:2.45%}
+.borderBet.horizontal{width:4.8%;height:12%}
+.borderBet:hover,.borderBet:focus-visible{background:#ffe18a90}
+.borderBet:not(:disabled):active{transform:translate(-50%,-50%) scale(.92)}
+.borderBet:not(:has(.betDisc)):after{content:"";width:3px;height:3px;border-radius:50%;background:#fff4b9;box-shadow:0 0 3px #ffeac6}
+.betDisc{width:clamp(20px,2.3vw,31px);aspect-ratio:1;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:4;display:grid;place-items:center;border-radius:50%;color:white;font:bold clamp(9px,1vw,12px) DM;background:repeating-conic-gradient(#fff7da 0 15deg,var(--color,#6532ac) 15deg 45deg);box-shadow:0 2px 0 1px #32213e,0 4px 6px #000c,0 0 0 1px #ffde96;text-shadow:0 1px 2px #000}
+.betDisc:before{position:absolute;content:"";inset:12%;background:var(--color,#6532ac);border-radius:50%;border:1px solid #ffe7a3;z-index:-1}
+.groupBets .betDisc{left:auto;right:0;transform:translate(0,-50%);width:25px}
+.groupBets button:has(.betDisc){padding-right:22px}
+.placedRow{align-items:center;padding-bottom:6px;border-bottom:1px solid #fff2;font-size:14px}
+.placedRow span{margin-left:auto}.placedRow .erase{font-size:20px;width:30px;height:30px;border-radius:9px;background:#fff1}
+.totalStake{padding:4px 0}
+@media(max-width:1050px){.groupBets button:has(.betDisc){padding-right:0;padding-bottom:25px}.groupBets .betDisc{top:auto;bottom:2px;left:50%;transform:translateX(-50%);width:20px}}
+@media(max-width:880px){.g3 .wheelMount{width:min(70%,270px)}.betDisc{width:24px;font-size:10px}.chipTray .jet{width:34px;height:34px}.chipTray .stake{gap:10px}.chipTray .pairMode{font-size:12px}.gameSplit .g3{gap:11px}}
+@media(max-width:500px){.betDisc{width:21px;font-size:9px}.g3 .pocket{font-size:12px}.chipTray{gap:6px}.chipTray .stake{gap:9px}.chipTray .pairMode{font-size:11px;padding:7px}.g3 .wheelMount{width:min(68%,246px)}}
+@media(max-width:365px){.chipTray .stake{gap:7px}.chipTray .jet{width:30px;height:30px;font-size:10px}.chipTray .pairMode{font-size:10px}.placedRow{font-size:12px}}
+

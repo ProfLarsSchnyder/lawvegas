@@ -4,21 +4,21 @@ Spielbarer browserbasierter Prototyp für den Unterricht von Lars Schnyder, Schw
 
 ## Start
 
-Das Repository herunterladen, entpacken und index.html in einem modernen Browser öffnen. Es gibt keinen Build und keine externen Abhängigkeiten. Die [Onlineversion](https://proflarsschnyder.github.io/lawvegas/) wird über den Branch gh-pages bereitgestellt.
+Das Repository herunterladen, entpacken und index.html in einem modernen Browser öffnen. Die Spiele laufen lokal. Für die externe Musikliste ist eine Internetverbindung nötig. Die [Onlineversion](https://proflarsschnyder.github.io/lawvegas/) wird über den Branch gh-pages bereitgestellt.
 
 Die Lobby öffnet sich im freien Demoprofil. Über das Profil oben rechts lässt sich der Klassenzugang testen. Unter «Lehrperson» lassen sich die lokalen Beispielklassen, Codes und Freigaben verwalten. Im Creator können Sie das Fragenpaket als JSON sichern, bearbeiten und wieder importieren.
 
-Die Notentaste schaltet die eigens komponierte Musik «After Class» ein. Die Lautstärke ist einstellbar, der Lautsprecher daneben schaltet die Spieleffekte separat. Nach dem Laden bleibt die Musik aus, bis Sie sie aktivieren.
+Die Notentaste startet eine gemeinsame Liste aus neun MP3-Titeln von Kevin MacLeod (incompetech.com, CC BY 4.0), die erst auf Wunsch extern geladen werden. Die Titel und Links stehen unter «Demo & Quellen». Bei Ladeproblemen springt «After Class» als Ersatz ein. Die Lautstärke ist einstellbar, der Lautsprecher daneben schaltet die Spieleffekte separat. Nach dem Laden bleibt die Musik aus, bis Sie sie aktivieren.
 
 ## Einsatz im Unterricht
 
 Je zwei Stationen pro Doppellektion. Als Richtwert sind mehrere kurze Runden während etwa 15 Minuten pro Station vorgesehen. Die vier Einheiten behandeln Regeln und Rechtsordnung, Rechtsgebiete und Grundsätze, Personen im Recht sowie Handlungsfähigkeit. Jede Station lässt sich erneut spielen. Virtuelle Chips dienen ausschliesslich der Simulation. Es gibt keine Käufe, Auszahlungen oder Preise. Der Lernstand basiert auf den Antworten und wird separat gezählt.
 
-Vor jeder Partie erklärt der Tisch Spielziel, Ablauf und den Vorteil der richtigen Lösung. Legen Sie den Einsatz vor dem Aufdecken fest. Wer die Aufgabe richtig löst, behält bei einer Niederlage den Einsatz und erhält einen Vorteil am Tisch. Die Aufgabenformate sind je Spiel vorgegeben.
+Vor jeder Partie erklärt der Tisch Spielziel, Ablauf und den Vorteil der richtigen Lösung. Legen Sie den Einsatz vor dem Aufdecken fest. Richtige Lösungen bringen einen Vorteil. Bei Poker und Roulette können Sie weiterhin Ihren gesamten Einsatz verlieren. Bei den anderen Spielen ist der Einsatz nach einer richtigen Lösung geschützt. Die Aufgabenformate sind je Spiel vorgegeben.
 
 ## Spielvarianten
 
-Beim Poker spielt die Bank mit einer eigenen verdeckten Hand aus demselben Blatt. Die Rangfolge zeigt Beispiele und die aktuelle Kombination. Beim Roulette sind auch Dutzende, Hälften und gerade oder ungerade Zahlen spielbar. Eine richtige Lösung gewährt bei einem Fehltipp einen kostenlosen zweiten Dreh. Beim Bingo zählen vollständige Linien. Bei den Losen haben alle drei Motive dieselben Chancen.
+Beim Poker spielt die Bank mit einer eigenen verdeckten Hand aus demselben Blatt. Die Rangfolge zeigt Beispiele und die aktuelle Kombination. Beim Roulette sind ein bis drei Tipps mit je maximal 100 Chips möglich. Splits lassen sich auf der gemeinsamen Kante oder über «Zahlenpaar» setzen. Bei richtiger Lösung ist ein zweiter Dreh möglich, wenn alle Tipps danebenliegen. Beim Bingo zählen vollständige Linien. Bei den Losen haben alle drei Motive dieselben Chancen. Aufgedeckte Lose bleiben bis zum manuellen Schliessen sichtbar.
 
 Die Ergebnisanzeige trennt die Nettoänderung vom zurückgezahlten Einsatz. Bei reduzierter Bewegung entfallen die fliegenden Chips. Für die Slots gilt weiterhin, dass jede freie Walze unabhängig eines von sechs gleich wahrscheinlichen Symbolen zeigt.
 

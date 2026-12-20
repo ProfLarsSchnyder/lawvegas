@@ -1,7 +1,7 @@
 'use strict';
 // "After Class", an original 16-bar lounge theme for Law Vegas.
 // Synthesize the short samples once per pitch. The Web Audio clock handles timing.
-const lounge=(()=>{
+const house=(()=>{
  const bpm=86,beat=60/bpm,rate=24000;
  // Root, passing bass note, chord voicing, optional melodic replies (beat, pitch)
  const chart=[
@@ -89,11 +89,7 @@ const lounge=(()=>{
   enabled=false;clearInterval(loop);
   if(ac){master.gain.setTargetAtTime(0,ac.currentTime,.025);const old=ac;ac=master=output=null;setTimeout(()=>old.close().catch(()=>{}),170)}
  }
- function paint(){
-  const b=$('musicButton');if(!b)return;
-  const title='Musik '+(enabled?'ausschalten':'einschalten');
-  b.setAttribute('aria-pressed',String(enabled));b.setAttribute('aria-label',title);b.title=title
- }
+ function paint(){}
  async function toggle(){
   if(enabled){stop();paint();return}
   try{
@@ -113,7 +109,50 @@ const lounge=(()=>{
   (document.hidden?ac.suspend():ac.resume()).then(pump).catch(()=>{})
  });
  window.addEventListener('pagehide',()=>{stop();paint()});
- const controls=()=>`<div class="player"><button id="musicButton" class="round" aria-label="Musik ${enabled?'ausschalten':'einschalten'}" title="Musik ${enabled?'ausschalten':'einschalten'}" aria-pressed="${enabled}" onclick="this.focus();lounge.toggle()">${icon('music')}</button>
- <div class="volumeBox"><b>After Class</b><label>Musiklautstärke<input type="range" min="0" max="100" value="${volume()}" oninput="lounge.adjust(this.value)"></label></div></div>`;
- return {toggle,adjust,controls}
+ return {toggle,adjust,stop}
+})();
+
+// Shared playlist. Remote requests start only when the listener opts in.
+const lounge=(()=>{
+ const tracks=['Backbay Lounge','Cool Vibes','George Street Shuffle','Jazz Brunch','Bossa Antigua','Modern Jazz Samba','Airport Lounge','Lobby Time','Ultralounge'];
+ const url=n=>'https://incompetech.com/music/royalty-free/mp3-royaltyfree/'+encodeURIComponent(n)+'.mp3';
+ const player=new Audio();player.preload='none';
+ let index=0,on=false,local=false,loading=false,failures=0,timeout,token=0;
+ const volume=()=>db.musicLevel??34;
+ function adjust(v){house.adjust(v);player.volume=volume()/100}
+ function display(){return local?'After Class':tracks[index]}
+ function update(){
+  const b=$('musicButton');if(!b)return;
+  b.setAttribute('aria-pressed',String(on));b.title=on?'Musik ausschalten':'Musik einschalten';
+  b.setAttribute('aria-label',b.title);$('nowPlaying').textContent=loading?'Lädt …':display()
+ }
+ function stop(){on=false;token++;clearTimeout(timeout);house.stop();player.pause();loading=false;update()}
+ function fallback(){
+  token++;clearTimeout(timeout);local=true;loading=false;player.pause();update();
+  toast('Mix nicht erreichbar. Ersatzmusik läuft.');house.toggle()
+ }
+ function play(){
+  const id=++token;clearTimeout(timeout);house.stop();on=true;local=false;loading=true;update();
+  function fail(){
+   if(id!==token||!on)return;
+   if(++failures>=tracks.length)return fallback();
+   index=(index+1)%tracks.length;play()
+  }
+  player.onerror=fail;
+  player.onplaying=()=>{if(id===token){clearTimeout(timeout);failures=0;loading=false;update()}};
+  player.onended=()=>{if(id===token)next()};
+  player.onwaiting=()=>{if(id===token){clearTimeout(timeout);timeout=setTimeout(fail,6500)}};
+  if(player.src!==url(tracks[index])||player.error)player.src=url(tracks[index]);
+  player.volume=volume()/100;
+  timeout=setTimeout(()=>{if(id===token)fallback()},8500);
+  player.play().catch(e=>{if(id!==token)return;if(e.name==='NotAllowedError'){stop();toast('Musik bitte nochmals starten.')}else fail()})
+ }
+ function toggle(){if(on){stop();return}failures=0;play()}
+ function next(){index=(index+1)%tracks.length;play()}
+ window.addEventListener('pagehide',stop);
+ const credits=()=>`<br>Musik · Kevin MacLeod (<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Unveränderte MP3s, erst beim Einschalten geladen.<br>${tracks.map(n=>'<a href="'+url(n)+'" target="_blank" rel="noopener">'+n+'</a>').join(' · ')}<br>Ersatzmusik «After Class» für Law Vegas. `;
+ const controls=()=>`<div class="player"><button id="musicButton" class="round" title="Musik ${on?'aus':'ein'}schalten" aria-label="Musik ${on?'aus':'ein'}schalten" aria-pressed="${on}" onclick="this.focus();lounge.toggle()">${icon('music')}</button>
+ <div class="volumeBox"><b id="nowPlaying">${loading?'Lädt …':display()}</b><label>Musiklautstärke<input type="range" min="0" max="100" value="${volume()}" oninput="lounge.adjust(this.value)"></label>
+ <button class="link" onclick="this.focus();lounge.next()">Nächster Titel ${icon('next',16)}</button></div></div>`;
+ return {toggle,adjust,next,controls,credits}
 })();
