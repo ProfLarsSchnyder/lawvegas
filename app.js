@@ -2,7 +2,6 @@
 const $=id=>document.getElementById(id),app=$('app'),modal=$('modal');
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const symbols={
-trophy:'M6 3h12v5a6 6 0 0 1-12 0V3Zm0 2H2v1a6 6 0 0 0 6 6m10-7h4v1a6 6 0 0 1-6 6m-4 2v4m-5 3h10m-8 0 1-3h4l1 3',
 music:'M9 18V5l12-3v13M9 5v4l12-3M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
 pad:'M6 6h12c3 0 4 8 4 11 0 2-2 3-4 1l-3-3H9l-3 3c-2 2-4 1-4-1 0-3 1-11 4-11Z M6 11h4m-2-2v4m8-2h.1m2-2h.1',
 stats:'M3 3v18h18M8 16v-5m5 5V6m5 10V9',
@@ -28,7 +27,7 @@ const fmt=n=>n.toLocaleString('de-CH');
 const rand=n=>Math.floor(Math.random()*n),pick=a=>a[rand(a.length)],seq=n=>Array.from({length:n},(_,i)=>i);
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 const makePlayer=(name,pin)=>({name,pin,balance:1000,log:[],saved:{},rounds:Array(8).fill(0)});
-const makeClass=(code,names,n)=>({code,open:seq(8).map(i=>i<n),people:names.map((a,i)=>makePlayer(a,['4821','7293','1658'][i])),rank:false});
+const makeClass=(code,names,n)=>({code,open:seq(8).map(i=>i<n),people:names.map((a,i)=>makePlayer(a,['4821','7293','1658'][i]))});
 const key='lawvegas_demo_1';
 let db,local=true;
 try{db=JSON.parse(localStorage.getItem(key))}catch{local=false}
@@ -39,51 +38,18 @@ function save(){try{localStorage.setItem(key,JSON.stringify(db))}catch{local=fal
 function tone(freq=600,duration=.1){if(!db.sound)return;try{ctx??=new AudioContext();ctx.resume();let o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=freq;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.045,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+duration);o.start();o.stop(ctx.currentTime+duration)}catch{}}
 function toast(msg){clearTimeout(toastID);$('note').textContent=msg;toastID=setTimeout(()=>$('note').textContent='',3300)}
 function pop(title,html){
- modal.innerHTML='<div class="sheet"><div class="between"><h2>'+esc(title)+'</h2><div class="dialogTools"><button class="round cup" title="Chiprangliste" aria-label="Chiprangliste" onclick="showChipBoard()">'+icon('trophy',18)+'</button><button class="round" aria-label="Schliessen"  onclick="modal.close()">'+icon('x')+'</button></div></div>'+html+'</div>';
+ modal.innerHTML='<div class="sheet"><div class="between"><h2>'+esc(title)+'</h2><button class="round" aria-label="Schliessen"  onclick="modal.close()">'+icon('x')+'</button></div>'+html+'</div>';
  if(!modal.open)modal.showModal()
 }
 function go(page){clearTimeout(animationID);if(game){game.busy=false;game=null;}modal.close();game=null;view=page;window.scrollTo(0,0);header()}
 function header(){
  let u=user();
- if($('chipBoard').open)renderChipBoard();
  $('top').innerHTML=`<div class="bar"><button class="brand" onclick="home(-1)" aria-label="Law Vegas Lobby"><svg width="32" height="36" viewBox="0 0 38 42"><path fill="#ff398d" d="M19 0C14 9 1 14 1 23c0 9 10 13 16 6q0 6-6 11h16q-6-5-6-11c6 7 16 3 16-6C37 14 24 9 19 0Z"/><text x="19" y="28" font-family="Georgia,serif" font-size="23" text-anchor="middle" fill="#fff">§</text></svg>Law<i>Vegas</i></button>
- <nav>${[['lobby','pad','Lobby','home(-1)'],['progress','stats','Fortschritt','progress()'],['teacher','teach','Lehrperson','teacher()']].map(([v,i,t,f])=>`<button onclick="${f}" class="${view===v?'sel':''}">${icon(i)}${t}</button>`).join('')}<button type="button" class="cup openRanking" aria-haspopup="dialog" onclick="showChipBoard()">${icon('trophy')}Rangliste</button></nav>
- <div class="userArea"><button class="wallet" title="Chiprangliste öffnen" onclick="showChipBoard()">${chip}<span id="balance">${fmt(u.balance)}</span></button>
+ <nav>${[['lobby','pad','Lobby','home(-1)'],['progress','stats','Fortschritt','progress()'],['teacher','teach','Lehrperson','teacher()']].map(([v,i,t,f])=>`<button onclick="${f}" class="${view===v?'sel':''}">${icon(i)}${t}</button>`).join('')}</nav>
+ <div class="userArea"><span class="wallet" role="status" aria-label="Eigenes Chipguthaben" title="Eigenes Chipguthaben">${chip}<span id="balance">${fmt(u.balance)}</span></span>
  ${lounge.controls()}
  <button class="round fxButton" aria-label="Spieltöne ${db.sound?'ausschalten':'einschalten'}" title="Spieltöne ${db.sound?'aus':'ein'}schalten" onclick="db.sound=!db.sound;save();tone();header()">${icon(db.sound?'sound':'mute')}</button>
  <button class="profile" onclick="profile()" aria-label="Profil und Klassenzugang"><span class="avatar">${esc(u.name.slice(0,1).toUpperCase())}</span><span>${esc(u.name)}</span>${icon('down',16)}</button></div></div>`
-}
-function showChipBoard(){
- const board=$('chipBoard');
- renderChipBoard();
- if(!board.open)board.showModal();
- board.scrollTop=0
-}
-function renderChipBoard(){
- const group=view==='teacher'&&adminPage!=='creator'?db.classes[selectedClass]:cls();
- const players=group.people.slice().sort((a,b)=>b.balance-a.balance||a.name.localeCompare(b.name,'de-CH'));
- let rank=0,own=0;
- const lines=players.map((p,i)=>{
-  if(!i||p.balance!==players[i-1].balance)rank=i+1;
-  const me=p===user();
-  if(me)own=rank;
-  return `<li class="chipScore ${me?'self':''}"${me?' aria-current="true"':''}>
-   <b class="place medal${Math.min(rank,4)}" aria-label="Rang ${rank}">${rank}</b>
-   <span class="scoreName">${esc(p.name)}${me?' <small>Sie</small>':''}</span>
-   <strong>${chip}${fmt(p.balance)}</strong></li>`
- }).join('');
- const board=$('chipBoard');
- const content=`<div class="rankCover"><span class="cupArt">${icon('trophy',36)}</span><div>
-  <span class="rankClass">Klasse ${esc(group.code)}</span><h2 id="chipBoardTitle">Chiprangliste</h2>
-  <span class="rankInfo">${own?'Ihr Rang · '+own+' von '+players.length:players.length+' Profile'}</span></div>
-  <button class="round" aria-label="Rangliste schliessen" onclick="$('chipBoard').close()">${icon('x')}</button></div>
-  <div class="rankColumns"><span>Rang</span><span>Name</span><span>Chips</span></div>
-  <ol class="chipScores" aria-live="polite">${lines}</ol>
-  <small class="rankNote">Lokale Demo · Spielstände aus diesem Browser</small>`;
- if(board.open){
-  const next=document.createElement('template');next.innerHTML=content;
-  for(const sel of ['.rankInfo','.chipScores'])board.querySelector(sel).innerHTML=next.content.querySelector(sel).innerHTML
- }else board.innerHTML=content
 }
 function home(f=filter){
  filter=f;go('lobby');
@@ -119,7 +85,6 @@ function progress(){
  go('progress');let u=user();
  app.innerHTML=`<div class="wrap page stack"><div class="between"><h1>Mein Fortschritt</h1><span>${esc(u.name)} · ${esc(cls().code)}</span></div>${kpis(u.log)}
  <div class="split">${titles.map((t,i)=>{let a=u.log.filter(x=>x.g===i),b=new Set(a.filter(x=>x.ok&&pool(i).some(q=>q.id===x.id)).map(x=>x.id)).size,m=mistakes(u,i).length;return `<div class="panel stack"><div class="between"><h3>${t}</h3><span>${pct(a)} richtig</span></div><div class="meter"><i style="width:${100*b/pool(i).length}%"></i></div><small>${b} von ${pool(i).length} Aufgaben mindestens einmal richtig · ${u.rounds[i]} Runden</small><div class="row"><button class="btn mini" ${cls().open[i]?'':'disabled'} onclick="openGame(${i})">${cls().open[i]?'Spielen':'Gesperrt'}</button>${m&&cls().open[i]?`<button class="link" onclick="review(${i})">Fehler üben (${m})</button>`:''}</div></div>`}).join('')}</div>
- ${cls().rank?'<div class="panel stack"><h2>Klassenrangliste nach richtigen Antworten</h2>'+cls().people.map(p=>[p.name,p.log.filter(q=>q.ok&&!q.review).length]).sort((a,b)=>b[1]-a[1]).map(([n,v],i)=>'<div class="between">'+(i+1)+'. '+esc(n)+'<b>'+v+'</b></div>').join('')+'</div>':''}
  ${historyPanel(u)}</div>`
 }
 function historyPanel(u){return '<details class="panel"><summary>Letzte Antworten ('+Math.min(50,u.log.length)+')</summary><div class="stack">'+(u.log.slice(-50).reverse().map(x=>`<div class="entry"><small>${titles[x.g]} · ${x.review?'Übung':new Date(x.time).toLocaleDateString('de-CH')}</small><div>${esc(x.q)}</div><b class="${x.ok?'good':'bad'}">${esc(x.given)}</b>${x.ok?'':'<p>Lösung · '+esc(x.right)+'</p>'}${x.article?'<small>ZGB · '+esc(x.article.given)+' · '+(x.article.ok?'Richtig':'Lösung Art. '+esc(x.article.right))+'</small>':''}</div>`).join('')||'<p>Noch keine Antworten</p>')+'</div></details>'}

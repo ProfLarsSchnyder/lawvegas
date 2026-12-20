@@ -10,7 +10,7 @@ Die Lobby öffnet sich im freien Demoprofil. Über das Profil oben rechts lässt
 
 Die Notentaste startet eine gemeinsame Liste aus 17 MP3-Titeln von Kevin MacLeod (incompetech.com, CC BY 3.0). Die Liste dauert rund 69 Minuten, wiederholt sich automatisch und lädt die Musik erst auf Wunsch von Wikimedia Commons. Die Titel und Links stehen unter «Demo & Quellen». Bei Ladeproblemen springt «After Class» als Ersatz ein. Die Lautstärke ist einstellbar, der Lautsprecher daneben schaltet die Spieleffekte separat. Nach dem Laden bleibt die Musik aus, bis Sie sie aktivieren.
 
-Über den Pokal oder das Chipguthaben lässt sich die Rangliste der aktuellen Klasse öffnen, auch während einer Partie. Bei Gleichstand teilen sich die Profile den Rang. Die Rangliste zeigt die im Browser verfügbaren Chipstände. Im Lehrpersonenbereich gilt die ausgewählte Klasse. Die optionale Rangliste nach richtigen Antworten im Fortschritt ist davon unabhängig.
+Die Kopfzeile zeigt das eigene Chipguthaben. Unter «Fortschritt» sehen Lernende ihre eigenen Antworten, Fehler und abgeschlossenen Runden.
 
 ## Einsatz im Unterricht
 
