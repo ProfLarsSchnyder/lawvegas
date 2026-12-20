@@ -40,7 +40,7 @@ function pop(title,html){
  modal.innerHTML='<div class="sheet"><div class="between"><h2>'+esc(title)+'</h2><button class="round" aria-label="Schliessen" onclick="modal.close()">'+icon('x')+'</button></div>'+html+'</div>';
  if(!modal.open)modal.showModal()
 }
-function go(page){clearTimeout(animationID);if(game)game.busy=false;modal.close();game=null;view=page;window.scrollTo(0,0);header()}
+function go(page){clearTimeout(animationID);if(game){game.busy=false;game=null;}modal.close();game=null;view=page;window.scrollTo(0,0);header()}
 function header(){
  let u=user();
  $('top').innerHTML=`<div class="bar"><button class="brand" onclick="home(-1)" aria-label="Law Vegas Lobby"><svg width="32" height="36" viewBox="0 0 38 42"><path fill="#ff398d" d="M19 0C14 9 1 14 1 23c0 9 10 13 16 6q0 6-6 11h16q-6-5-6-11c6 7 16 3 16-6C37 14 24 9 19 0Z"/><text x="19" y="28" font-family="Georgia,serif" font-size="23" text-anchor="middle" fill="#fff">§</text></svg>Law<i>Vegas</i></button>
@@ -65,9 +65,9 @@ function drawTiles(f){
 function art(i){return 'assets/game'+i+'.webp'}
 function topic(i){return db.topics?.[i]||topics[i]}
 function quick(){const open=visible().filter(i=>cls().open[i]);if(open.length)openGame(open.find(i=>user().saved[i])??open.find(i=>!user().rounds[i])??pick(open))}
-function help(){pop('So spielt man Law Vegas',`<p>Wählen Sie einen Spieltisch und einen Einsatz. Die Regeln des Tisches finden Sie jeweils unter «?». Spielen Sie mehrere Runden pro Station.</p>
-<div class="row">${chip}<strong>1’000 virtuelle Startchips</strong></div><p>Eine richtige Antwort bringt den Einsatz als Gewinn, eine falsche kostet ihn. Spielzüge können den Gewinn erhöhen. Bei zu wenig Chips bleibt kostenloses Üben möglich. Chips haben keinen Geldwert.</p>
-<hr><p>Für den Lernfortschritt zählen Ihre Antworten. Die Chips haben darauf keinen Einfluss. Unter «Fortschritt» können Sie Fehler erneut üben.</p>
+function help(){if(game)return rule(game.i);pop('So spielt man Law Vegas',`<p>Jeder Spieltisch beginnt mit einer kurzen Anleitung. Wählen und bestätigen Sie Ihren Einsatz, bevor Karten oder Aufgaben erscheinen. Im Modus «Üben» bleiben Ihre Chips unverändert.</p>
+<div class="row">${chip}<strong>1’000 virtuelle Startchips</strong></div><p>Eine richtige Lösung schützt den Einsatz und hilft Ihnen am Tisch. Eine falsche Lösung kostet höchstens den Einsatz. Entscheidend für den Lernfortschritt ist Ihre Antwort, unabhängig vom Spielausgang.</p>
+<p>Die Doppellektionen (DL) enthalten jeweils zwei Spieltische. Im Bereich «Fortschritt» können Sie Fehler erneut üben.</p>
 ${units.map((v,i)=>`<button class="btn" onclick="home(${i})">DL ${i+1} · ${v}${icon('next',17)}</button>`).join('')}`)}
 function info(){pop('Über die Demo',`<p>Law Vegas für den Rechtsunterricht von Lars Schnyder. Alle Zugänge und die Lehrpersonenansicht sind im Prototyp offen. Bitte nur fiktive Daten verwenden.</p><p>${local?'Spielstände, Freigaben und Inhalte werden ausschliesslich in diesem Browser gespeichert.':'Lokale Speicherung ist hier deaktiviert.'} Es gibt keine Verbindung zu anderen Geräten.</p><p>Die Fälle sind didaktisch vereinfacht. Rechtsgrundlagen bei Fedlex</p><div class="row"><a target="_blank" rel="noopener" href="https://www.fedlex.admin.ch/eli/cc/24/233_245_233/de">ZGB</a><a target="_blank" rel="noopener" href="https://www.fedlex.admin.ch/eli/cc/1999/404/de">Bundesverfassung</a><a target="_blank" rel="noopener" href="https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de">OR</a></div><small>Schriften DM Sans und Barlow Condensed · SIL Open Font License</small>`)}
 function profile(){pop('Klassenzugang',`<p>Aktiv als <strong>${esc(user().name)}</strong> in ${esc(cls().code)}. Die Demo speichert Daten nur in diesem Browser. Verwenden Sie keine echten Zugangsdaten.</p>

@@ -90,3 +90,78 @@ const starter=material.map((text,g)=>text.split('\n').flatMap((line,i)=>{
 
 /* Optionaler zweiter Lösungsschritt beim Glücksrad. */
 starter[7].forEach((item,j)=>{item.article=['19','19','19','19a','19','19b','19','19a','19c','19'][Math.floor(j/2)]});
+
+const formats=['Multiple Choice','Begriffs-Bingo','Fälle zuordnen','Satzpuzzle','Im Text markieren','Lückentext','Richtig oder falsch','Im ZGB nachschlagen'];
+const oldPool=structuredClone(starter);
+const puzzleLines=[
+'Wer seine Rechte ausübt|oder seine Pflichten erfüllt,|muss nach Treu und Glauben|handeln.',
+'Im Rechtsverkehr|verlangt der Grundsatz|von Treu und Glauben|ein loyales Verhalten.',
+'Ein offensichtlicher|Missbrauch eines Rechts|geniesst keinen|rechtlichen Schutz.',
+'Wer ein Recht|offensichtlich missbraucht,|kann dafür keinen|Rechtsschutz verlangen.',
+'Knüpft das Gesetz Rechtsfolgen|an den guten Glauben,|so wird dieser|grundsätzlich vermutet.',
+'Der gute Glaube|wird bei entsprechender gesetzlicher Rechtswirkung|bis zum Gegenbeweis|vermutet.',
+'Wer die gebotene Aufmerksamkeit|ausser Acht lässt,|kann sich unter Umständen|nicht auf guten Glauben berufen.',
+'Wer klare Warnzeichen ignoriert,|kann sich bei fehlender Sorgfalt|nicht auf seinen guten Glauben|berufen.',
+'Wer aus einer Tatsache|ein Recht ableitet,|muss sie grundsätzlich|beweisen.',
+'Die Beweislast trägt grundsätzlich,|wer aus der behaupteten|Tatsache ein Recht|ableitet.',
+'Wer die Rückzahlung eines Darlehens verlangt,|muss grundsätzlich|die bestrittene Darlehensgewährung|beweisen.',
+'Mia fordert ihr Darlehen zurück.|Bestreitet Ben die Gewährung,|trägt Mia dafür grundsätzlich|die Beweislast.',
+'Wer sich auf die Tilgung|einer Schuld beruft,|muss die bestrittene Zahlung|grundsätzlich beweisen.',
+'Nils behauptet, er habe schon bezahlt.|Wird die Rückzahlung bestritten,|trägt Nils dafür grundsätzlich|die Beweislast.',
+'Die Bundesverfassung|garantiert allen Menschen|die Gleichheit|vor dem Gesetz.',
+'Behörden dürfen vergleichbare Fälle|ohne sachlichen Grund|nicht unterschiedlich|behandeln.',
+'Verweist das Gesetz auf richterliches Ermessen,|entscheidet das Gericht|nach Recht|und Billigkeit.',
+'Gerichtliches Ermessen|ist an die Grundsätze|von Recht und Billigkeit|gebunden.',
+'Bei einer echten Gesetzeslücke|prüft das Gericht zunächst,|ob eine Regel des Gewohnheitsrechts|besteht.',
+'Erst wenn Gesetz und Gewohnheitsrecht schweigen,|bildet das Gericht|eine Regel wie ein|Gesetzgeber.'
+];
+const marks=[
+'Markieren Sie das Rechtssubjekt.|[Lara] kauft ein Velo.',
+'Wem gehört der Gegenstand?|Das Buch gehört [Mara].',
+'Markieren Sie das Rechtsobjekt.|Jan verkauft sein [Velo] an Emma.',
+'Welches Wort bezeichnet eine Sache?|Nico übergibt den [Schlüssel] an Lisa.',
+'Markieren Sie die natürliche Person.|Die Spital AG beschäftigt [Noah].',
+'Wer ist hier ein Mensch?|[Aylin] leitet die Basler Sport GmbH.',
+'Markieren Sie die Rechtsform der juristischen Person.|Die Alpenblick [AG] beschäftigt Sara.',
+'Welches Kürzel kennzeichnet hier eine juristische Person?|Jan gründet eine [GmbH].',
+'Wer kauft im eigenen Namen?|Der [Verein] kauft über seinen Vorstand Bälle.',
+'Wer erwirbt das Eigentum?|Der Trainer nimmt für den [Verein] die gekauften Trikots entgegen.',
+'Markieren Sie die juristische Person.|Die [GmbH] vermietet Lara ein Büro.',
+'Welche Rechtsform besitzt eigene Rechtspersönlichkeit?|Luca arbeitet für eine eingetragene [GmbH].',
+'Markieren Sie das Rechtsobjekt.|Die AG erwirbt einen [Lieferwagen] von Anna.',
+'Welche Sache wechselt den Eigentümer?|Nina verkauft der Firma ihren [Computer].',
+'Wer handelt für die AG gemäss Art. 55 ZGB?|Die [Organe] vertreten die Gesellschaft im Rechtsverkehr.',
+'Markieren Sie den Fachbegriff für die Handelnden nach Art. 55 ZGB.|Die juristische Person handelt durch ihre [Organe].',
+'Welche Handlung bleibt Menschen vorbehalten?|Eine AG kann kaufen und verkaufen, aber nicht [heiraten].',
+'Welche Handlung setzt einen Menschen voraus?|Ein Haus erwerben oder [heiraten] sind verschiedene Rechtsgeschäfte.',
+'Markieren Sie den neuen Eigentümer.|Die Verkäuferin überträgt der [AG] das Eigentum am Computer.',
+'Markieren Sie die Eigentümerin.|Das Auto gehört [Lina] und wird der GmbH vermietet.'
+];
+const gaps=[
+'Die Fähigkeit, Rechte und Pflichten zu haben, heisst [Rechtsfähigkeit].',
+'Ein Säugling kann Rechte haben. Das zeigt seine [Rechtsfähigkeit].',
+'Die Fähigkeit, durch eigenes Handeln Rechte und Pflichten zu begründen, heisst [Handlungsfähigkeit].',
+'Art. 12 ZGB umschreibt den Inhalt der [Handlungsfähigkeit].',
+'Nach Art. 11 ZGB ist jeder Mensch [rechtsfähig].',
+'Unabhängig von ihrer Nationalität sind alle Menschen [rechtsfähig].',
+'Die Persönlichkeit beginnt mit der vollendeten [Lebendgeburt].',
+'Ein Kind muss bei vollendeter Geburt [leben], damit die Persönlichkeit beginnt.',
+'Auch wer urteilsunfähig wird, behält seine [Rechtsfähigkeit].',
+'Wer momentan nicht urteilsfähig ist, bleibt dennoch [rechtsfähig].',
+'Ein Kind kann Eigentümer sein, weil es [rechtsfähig] ist.',
+'Um selbst Rechte zu haben, braucht ein Kind nur die [Rechtsfähigkeit].',
+'Die Persönlichkeit endet gemäss Art. 31 ZGB mit dem [Tod].',
+'Geburt und [Tod] bilden die zeitlichen Grenzen der Persönlichkeit nach Art. 31 Abs. 1 ZGB.',
+'Wer volljährig und urteilsfähig ist, besitzt grundsätzlich die [Handlungsfähigkeit].',
+'Nach der Grundregel von Art. 13 ZGB ist eine volljährige und urteilsfähige Person [handlungsfähig].',
+'Für ihre Handlungsfähigkeit braucht eine juristische Person die unentbehrlichen [Organe].',
+'Die nach Gesetz und Statuten notwendigen [Organe] müssen bestellt sein.',
+'Vor der Geburt besteht Rechtsfähigkeit unter dem Vorbehalt der [Lebendgeburt].',
+'Die Rechtsfähigkeit vor der Geburt setzt voraus, dass das Kind [lebend] geboren wird.'
+];
+function gapData(line){const parts=line.match(/^(.*?)\[([^\]]+)\](.*)$/);return {text:parts[1]+'___'+parts[3],word:parts[2]}}
+starter[3].forEach((q,j)=>{q.parts=puzzleLines[j].split('|');q.q=['Treu und Glauben','Rechtsmissbrauch','Guter Glaube','Gebotene Sorgfalt','Beweislast','Darlehensgewährung','Rückzahlung','Rechtsgleichheit','Gerichtliches Ermessen','Gesetzeslücken'][j>>1]});
+starter[4].forEach((q,j)=>{let [prompt,line]=marks[j].split('|');q.q=prompt;Object.assign(q,gapData(line));if(j===1)q.why='Mara ist die Eigentümerin des Buches.';if(j===7)q.why='Eine eingetragene GmbH ist eine juristische Person.';if(j===13)q.why='Der Computer ist Gegenstand des Kaufvertrags.'});
+starter[5].forEach((q,j)=>{Object.assign(q,gapData(gaps[j]));q.q=q.text});
+starter[7].forEach((q,j)=>{q.article=['19','19','19','19a','19','19b','19','19a','19c','19'][j>>1];q.paragraph=['2','2','1','1','3','1','1','1','1','1'][j>>1]});
+
